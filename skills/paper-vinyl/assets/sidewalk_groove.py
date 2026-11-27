@@ -2528,12 +2528,12 @@ scene.camera=cam
 
 # Keep both cue times and a single low camera registered to the whole turntable.
 for name,time in [
-    ("Outer groove | Back On 74",LAND_AT),
+    ("Outer groove | street music cue",LAND_AT),
     ("Skater pushes off",SKATE_START+.54),
     ("Ollie",SKATE_LIFT),
     ("Land the board",SKATE_LAND),
     ("Lift stylus",LIFT_AT),
-    ("Inner groove | September",TRACK_B_LAND),
+    ("Inner groove | shore music cue",TRACK_B_LAND),
     ("Manta wing folds open",MANTA_START+.32),
     ("Manta clears the wave",MANTA_START+1.14),
 ]:
