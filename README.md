@@ -8,7 +8,7 @@
 
 ## 一句话交给 Agent
 
-> 请从 https://github.com/Rain-dust/paper-vinyl 安装 `paper-vinyl` 技能到当前项目，先读 README，按你的 Agent 宿主选择安装目录，实际执行安装并验证能读取 SKILL.md 和 Blender 模板，然后告诉我怎么调用。
+> 请从 https://github.com/Rain-dust/paper-vinyl 安装 `paper-vinyl` 技能到当前项目，先读 README，按你的 Agent 宿主选择安装目录，实际执行安装并验证能读取 SKILL.md 和 Blender 模板。如果 Git 无法拉取，按 README 的下载回退安装。最后告诉我怎么调用。
 
 Agent 需要有终端、联网和写入目标目录的权限。安装技能只需要 Git 和技能安装方式。Blender、Python、FFmpeg 是渲染时的依赖。
 
@@ -23,6 +23,10 @@ npx --yes skills add Rain-dust/paper-vinyl --skill paper-vinyl --agent codex --c
 使用 Claude Code 时把 `codex` 换成 `claude-code`。其他宿主按其 Agent 标识填写。要跨项目使用，可加 `--global`。[安装器文档与 Agent 列表](https://github.com/vercel-labs/skills/blob/main/README.md)
 
 也可以克隆仓库，把 [`skills/paper-vinyl/`](skills/paper-vinyl/) 整个目录复制到宿主的技能目录。Codex 项目级入口为 `.agents/skills/paper-vinyl/`，Claude Code 项目级入口为 `.claude/skills/paper-vinyl/`。验证目录里的 `SKILL.md`、`assets/sidewalk_groove.py` 和 `scripts/render.py` 都能打开，并在技能列表中查找 `paper-vinyl`。已打开的会话若还未显示，从该项目新开会话。
+
+### 下载回退
+
+如果 Git 连接失败，从 [Release 下载技能 ZIP](https://github.com/Rain-dust/paper-vinyl/releases/download/v1.0.0/paper-vinyl-skill.zip)，将其中的 `paper-vinyl/` 整个目录复制到 Agent 的技能目录。若环境只能访问 GitHub API，按仓库 `main` 的 [Contents API](https://api.github.com/repos/Rain-dust/paper-vinyl/contents/skills/paper-vinyl) 递归下载同一个目录，保留其结构后安装。
 
 ## 装好后直接出片
 
