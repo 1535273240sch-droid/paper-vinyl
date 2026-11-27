@@ -1,0 +1,4 @@
+interface:
+  display_name: "Paper Vinyl · 唱片折纸"
+  short_description: "Animate vinyl cues and folding paper worlds"
+  default_prompt: "Use $paper-vinyl to render a 24-second film in which a stylus unfolds two paper worlds from a rotating record."
