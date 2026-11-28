@@ -38,6 +38,8 @@ npx --yes skills add Rain-dust/paper-vinyl --skill paper-vinyl --agent codex --c
 
 [新曲目的场景推导](skills/paper-vinyl/references/music-led-worlds.md)和[空盘底稿用法](skills/paper-vinyl/references/production.md)均随技能安装。
 
+想看一段音乐怎样牵动整座场景，可以对照《Psycho · 盲区站》的四张成片帧，跟着低音的进入、抽空和回归，读出列车为什么出洞、停车，又为什么放行。[逐拍制作拆解](skills/paper-vinyl/references/phrase-choreography.md)
+
 ## 装好后直接出片
 
 > 用 `$paper-vinyl` 跑一遍《街角开舞》模板，生成 24 秒 MP4。完整展示落针、街区第二圈、换轨、鲸跃和收景，使用模板的原创声轨。
