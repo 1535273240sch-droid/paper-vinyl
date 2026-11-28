@@ -6,6 +6,10 @@
 
 [下载并播放 24 秒示例 MP4](https://github.com/Rain-dust/paper-vinyl/releases/download/v1.0.0/sidewalk-groove.mp4)
 
+《街角开舞》演示双轨换景。《控制室》演示一首歌如何驱动一个完整的盘面。混音台、磁带机、监听灯和喷花跟随不同的节拍，成片采用同一个低机位整机镜头。
+
+![《控制室》预设实渲，盘面上的混音台、磁带机、监听灯和强拍喷花。](docs/control-room.jpg)
+
 ## 一句话交给 Agent
 
 > 请从 https://github.com/Rain-dust/paper-vinyl 安装 `paper-vinyl` 技能到当前项目，先读 README，按你的 Agent 宿主选择安装目录，实际执行安装并验证能读取 SKILL.md 和 Blender 模板。如果 Git 无法拉取，按 README 的下载回退安装。最后告诉我怎么调用。
@@ -22,17 +26,25 @@ npx --yes skills add Rain-dust/paper-vinyl --skill paper-vinyl --agent codex --c
 
 使用 Claude Code 时把 `codex` 换成 `claude-code`。其他宿主按其 Agent 标识填写。要跨项目使用，可加 `--global`。[安装器文档与 Agent 列表](https://github.com/vercel-labs/skills/blob/main/README.md)
 
-也可以克隆仓库，把 [`skills/paper-vinyl/`](skills/paper-vinyl/) 整个目录复制到宿主的技能目录。Codex 项目级入口为 `.agents/skills/paper-vinyl/`，Claude Code 项目级入口为 `.claude/skills/paper-vinyl/`。验证目录里的 `SKILL.md`、`assets/sidewalk_groove.py` 和 `scripts/render.py` 都能打开，并在技能列表中查找 `paper-vinyl`。已打开的会话若还未显示，从该项目新开会话。
+也可以克隆仓库，把 [`skills/paper-vinyl/`](skills/paper-vinyl/) 整个目录复制到宿主的技能目录。Codex 项目级入口为 `.agents/skills/paper-vinyl/`，Claude Code 项目级入口为 `.claude/skills/paper-vinyl/`。验证目录里的 `SKILL.md`、两个 Blender 场景模板和 `scripts/render.py` 都能打开，并在技能列表中查找 `paper-vinyl`。已打开的会话若还未显示，从该项目新开会话。
 
 ### 下载回退
 
-如果 Git 连接失败，从 [Release 下载技能 ZIP](https://github.com/Rain-dust/paper-vinyl/releases/download/v1.0.0/paper-vinyl-skill.zip)，将其中的 `paper-vinyl/` 整个目录复制到 Agent 的技能目录。若环境只能访问 GitHub API，按仓库 `main` 的 [Contents API](https://api.github.com/repos/Rain-dust/paper-vinyl/contents/skills/paper-vinyl) 递归下载同一个目录，保留其结构后安装。
+如果 Git 连接失败，从 [GitHub 下载 main 分支 ZIP](https://github.com/Rain-dust/paper-vinyl/archive/refs/heads/main.zip)，将其中 `skills/paper-vinyl/` 整个目录复制到 Agent 的技能目录。若环境只能访问 GitHub API，按仓库 `main` 的 [Contents API](https://api.github.com/repos/Rain-dust/paper-vinyl/contents/skills/paper-vinyl) 递归下载同一个目录，保留其结构后安装。
+
+## 给一首新曲目做新的世界
+
+> 用 `$paper-vinyl` 为我给的歌设计一个新的唱片世界。先按实际音色、节奏和乐句变化挑一个场所，再设计盘面、背景、底座和唱臂，让开场、应答和重拍回归各有自己的动作。最后交付整机镜头 MP4。
+
+[新曲目的场景推导](skills/paper-vinyl/references/music-led-worlds.md)和[空盘底稿用法](skills/paper-vinyl/references/production.md)均随技能安装。
 
 ## 装好后直接出片
 
 > 用 `$paper-vinyl` 跑一遍《街角开舞》模板，生成 24 秒 MP4。完整展示落针、街区第二圈、换轨、鲸跃和收景，使用模板的原创声轨。
 
 > 用 `$paper-vinyl` 做一支相同机制的短片。外圈是夜市和骑车送花的人，内圈是清晨渔港和追着浪跑的海鸟。用一个低角度整机镜头，先审关键帧，再交付 24 秒 MP4 和可编辑 Blender 工程。
+
+> 用 `$paper-vinyl` 渲染《控制室》预设，交付 24.5 秒 MP4。用模板的原创配乐，让混音台、监听灯、纸音符和重拍喷花各自踩点。
 
 在 Codex 可用 `$paper-vinyl` 明确调用，其他 Agent 直接点名该技能。默认示例可直接渲染，换题材时按 [制作与导出](skills/paper-vinyl/references/production.md) 修改纸件、角色及动线。
 
@@ -43,19 +55,28 @@ npx --yes skills add Rain-dust/paper-vinyl --skill paper-vinyl --agent codex --c
 ```sh
 python skills/paper-vinyl/scripts/render.py --mode proof --out ./proof
 python skills/paper-vinyl/scripts/render.py --mode final --out ./film
+python skills/paper-vinyl/scripts/render.py --preset control-room --mode final --out ./control-film
 ```
 
 `proof` 输出 9 张关键帧和可编辑工程，运行到这一步只需要 Blender 和 Python。`preview` 输出 864×576 全片。`final` 输出 1800×1200、24 fps 的带声 MP4。Windows 找不到软件时，给 `--blender` 和 `--ffmpeg` 传带引号的完整路径。
 
+《控制室》的 proof 有 12 张关键帧。Final 为 24.5 秒、1608×1072、24 fps。
+
+- [开场抓点与整机审片](skills/paper-vinyl/references/direction.md#片头的第一下和紧接着的一下)
+- [不同录音的视觉风格与动作设计](skills/paper-vinyl/references/music-led-worlds.md#从录音决定视觉风格)
+- [背景、底座、唱臂与针尖的设计](skills/paper-vinyl/references/set-and-hardware.md)
+- [让主景在重拍处转向镜头](skills/paper-vinyl/references/direction.md#主景什么时候朝向镜头)
+- [成片音轨对齐与动作帧复核](skills/paper-vinyl/references/production.md#成片音轨对齐)
+- [盘面分区、节拍映射、音符与地面喷花](skills/paper-vinyl/references/beat-driven-scenes.md)
 - [唱针、折叠顺序和镜头设计](skills/paper-vinyl/references/direction.md)
 - [换场景、换配乐和运行逐帧回归检查](skills/paper-vinyl/references/production.md)
 - [Agent 加载的技能入口](skills/paper-vinyl/SKILL.md)
 
-公开示例使用本地合成的原创双轨和动作拟音。给成片换歌时，可用 `--tracks` 指向你有权用于作品的两个本地文件。
+两个示例都使用本地合成的原创配乐和动作拟音。换用有权使用的本地音乐时，双轨用 `--tracks`，单轨用 `--soundtrack` 提供与成片时间轴对齐的混音。
 
 ## English quick start
 
-Ask your coding agent to install `paper-vinyl` from this repository into the current project, verify that it can read `SKILL.md` and the Blender template, then render the bundled 24-second demo. The install command above targets Codex. The [production guide](skills/paper-vinyl/references/production.md) identifies the scene, styling, audio and export controls.
+Ask your coding agent to install `paper-vinyl` from this repository into the current project, verify that it can read `SKILL.md` and the Blender template, then render Sidewalk Groove (24 seconds) or run the Control Room preset (24.5 seconds) for beat-driven paper effects. The install command above targets Codex. The [production guide](skills/paper-vinyl/references/production.md) identifies the scene, styling, audio and export controls.
 
 代码和文档采用 MIT 许可。字体采用 SIL Open Font License 1.1，许可随文件附带。 [MIT](LICENSE) · [Barlow](skills/paper-vinyl/assets/fonts/Barlow-OFL.txt) · [DM Serif Text](skills/paper-vinyl/assets/fonts/DMSerifText-OFL.txt)
 

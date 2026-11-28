@@ -1,18 +1,18 @@
 ---
 name: paper-vinyl
-description: Create or revise record-player shorts where a stylus reads a rotating vinyl groove and unfolds paper-cut dioramas, then lifts to cue another track or folds the world back down. Use for 唱片折纸动效、黑胶唱机微缩景观、落针换景、街角开舞, or vinyl pop-up animation. Includes a Blender scene and MP4 renderer.
+description: Design and render beat-synced paper worlds that unfold from a spinning record. Use for 唱片折纸、黑胶微缩景观、落针换景、盘面踩点, including music-led visual style, themed sets and turntable design, opening hooks and soundtrack sync. Includes a Blender turntable rig and example films.
 license: MIT
 metadata:
   author: Rain-dust
-  version: "1.0.0"
+  version: "1.4.0"
 ---
 
 # Paper Vinyl
 
-Treat the turntable as a physical reader. The stylus stays in the shot, the disc rotates underneath it, and each section of the world begins to open when its score reaches the needle. Keep the black rim, grooved surface and center label readable at peak expansion.
+Keep the whole turntable, needle and folding world readable in one low shot by default. The music determines the world, the architecture and what moves. Preserve the visible rim, grooves and label through the largest action.
 
-1. **Use the requested mode.** For a film, use the bundled template. Copy the scene source and configuration into the project when adapting them. For a concept, show the opening, reveal, changeover and ending in the proposed frame or storyboard. For a revision, find the affected moment and limit changes to the requested scope.
-2. **Direct a whole scene.** Default to a low three-quarter shot with the turntable, separate sleeve, plinth, tonearm and tallest animated silhouette inside the frame. Give each world a continuous surface and places with distinct purposes. Give the hero a route and make a nearby object or animal react. Use the second lap for a new action in the same geography.
-3. **Animate dependencies.** For each rotating sector, establish first contact, let the paper floor unfurl, lift supports and open attachments. On closing, land or clear actors and fold attachments into their supports before the supports and ground retract. Evaluate what touches the floor on each lap. To switch tracks, lift the stylus, travel to the new groove, lower it, then cue sound and new geometry. See [movement and review](references/direction.md).
-4. **Start with the renderable scene.** [Sidewalk Groove](assets/sidewalk_groove.py) stages a street and a tidal harbor with a skater, tram, manta, and breaching whale. Its music and Foley are synthesized locally. The [render and adaptation reference](references/production.md) covers custom subjects, colors, audio and export.
-5. **Check and deliver the actual result.** Run proof to check contact, silhouette and framing. For a finished film, render and verify the MP4 decodes. Scrub each landing, switch and release, especially character-to-floor timing. Give the user the requested video, project, or still output.
+1. **Choose the production path.** For a new song, design a fresh world from the actual recording and use the [blank stylus rig](assets/stylus_stage.py) or a purpose-built rig. Use Sidewalk Groove and Control Room for explicit examples or selected continuations. Start an existing-cut revision from the approved cut.
+2. **Design from the recording.** Compare places and motion styles using the sound, phrasing and accents of this excerpt. Choose a coherent layout and construction language. Use [music-led world design](references/music-led-worlds.md) and carry the world into [the background, sleeve and turntable hardware](references/set-and-hardware.md).
+3. **Plan the opening and its follow-through.** Give the eye a clear action early, then let a second action continue its direction or pick up its musical reply. Check the first three seconds in the real whole-machine framing. See [opening and review](references/direction.md).
+4. **Score visible motion from the mixed audio.** Mark the actual cue in film time and distinguish anticipation, first readable movement, peak and release. Give the lead sound, replies and background distinct motion. Check the main reveal from the whole-machine camera at its actual rotational phase. Preserve support and fold order. See [beat-driven scenes](references/beat-driven-scenes.md).
+5. **Review and deliver.** Check the opening in motion with sound and muted, then check major beats, visibility, clearance and return. Use [production and sync verification](references/production.md) to confirm the exported soundtrack and decode the finished video. For a picture-only revision, keep the approved soundtrack and untouched shots where possible.

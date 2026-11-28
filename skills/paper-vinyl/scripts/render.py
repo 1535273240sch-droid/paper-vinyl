@@ -2,6 +2,7 @@
 """Render the bundled or adapted Paper Vinyl scene with Blender and FFmpeg."""
 import argparse
 import json
+from math import isfinite
 from pathlib import Path
 import re
 import shutil
@@ -11,6 +12,9 @@ import sys
 from score import CUES, LENGTH, TRACK_LENGTH, write_score
 
 ASSETS = Path(__file__).resolve().parent.parent / "assets"
+sys.path.insert(0, str(ASSETS))
+from control_room_cues import LENGTH as CONTROL_ROOM_LENGTH, cue_times
+from control_room_score import write_control_room_score
 
 
 def executable(value, label):
@@ -24,15 +28,23 @@ def executable(value, label):
     return match
 
 
-def read_config(path):
+def read_config(path, control_room=False):
     data = json.loads(path.read_text(encoding="utf-8-sig"))
     if not isinstance(data, dict):
         raise ValueError("The scene configuration must be a JSON object.")
-    unknown = set(data) - {"title", "street_backdrop", "shore_backdrop", "materials", "sans_font", "serif_font"}
+    common = {"title", "materials", "sans_font"}
+    scene_keys = {"artist_credit", "onsets"} if control_room else {"street_backdrop", "shore_backdrop", "serif_font"}
+    unknown = set(data) - common - scene_keys
     if unknown:
         raise ValueError(f"Unknown scene setting(s): {', '.join(sorted(unknown))}")
     if "title" in data and (not isinstance(data["title"], str) or not 1 <= len(data["title"].strip()) <= 38):
         raise ValueError("title must contain 1–38 characters.")
+    if "artist_credit" in data and (not isinstance(data["artist_credit"], str)
+                                    or not 1 <= len(data["artist_credit"].strip()) <= 26):
+        raise ValueError("artist_credit must contain 1–26 characters.")
+    if control_room:
+        cue_times(data)
+
     def hex_color(color):
         return isinstance(color, str) and bool(re.fullmatch(r"[0-9a-fA-F]{6}", color))
     for key in ("street_backdrop", "shore_backdrop"):
@@ -46,55 +58,112 @@ def read_config(path):
             font = data[key]
             if not isinstance(font,str) or not (path.parent / Path(font).expanduser()).is_file():
                 raise ValueError(f"{key} must point to a readable font, relative to the config or absolute.")
+    return data
+
+
+def world_duration(config):
+    if config is None:
+        return 22.
+    data = json.loads(config.read_text(encoding="utf-8-sig"))
+    if not isinstance(data, dict) or not isinstance(data.get("timeline", {}), dict):
+        raise ValueError("The world configuration and its timeline must be JSON objects.")
+    clock = data.get("timeline", {})
+    values = [clock.get(key, fallback) for key,fallback in
+              (("duration",22.),("land",1.038),("lift",19.5),("bpm",104.))]
+    if any(type(v) not in (int, float) for v in values) or not all(isfinite(v) for v in values):
+        raise ValueError("The world timeline needs finite numeric values.")
+    duration,land,lift,bpm = values
+    if not .72 < land < lift < duration-.6 or bpm <= 0:
+        raise ValueError("Choose a positive bpm and leave time for landing, playback and needle return.")
+    return round(duration*24)/24
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", required=True, type=Path, help="New or empty output directory")
-    parser.add_argument("--scene", default=ASSETS/"sidewalk_groove.py", type=Path)
-    parser.add_argument("--config", default=ASSETS/"scene.json", type=Path)
+    parser.add_argument("--preset", choices=("sidewalk","control-room"), default="sidewalk")
+    parser.add_argument("--scene", type=Path)
+    parser.add_argument("--world", type=Path, help="New world Python module for the blank stylus rig")
+    parser.add_argument("--config", type=Path)
     parser.add_argument("--mode", choices=("proof","preview","final"), default="final")
     parser.add_argument("--engine", choices=("eevee","cycles"), default="eevee")
     parser.add_argument("--blender", default="blender")
     parser.add_argument("--ffmpeg", default="ffmpeg")
     parser.add_argument("--tracks", nargs=2, metavar=("SIDE_A","SIDE_B"), type=Path,
                         help="Optional local audio tracks you can use in the output")
+    parser.add_argument("--soundtrack", type=Path,
+                        help="Local master aligned to film time zero, for --world or Control Room.")
     parser.add_argument("--track-starts", nargs=2, type=float, default=(0.,0.), metavar=("A","B"),
                         help="Cue offsets in the input tracks, in seconds")
     args = parser.parse_args()
     try:
         blender = executable(args.blender,"Blender")
-        scene, config = args.scene.resolve(), args.config.resolve()
+        control_room = args.preset == "control-room"
+        world = args.world.expanduser().resolve() if args.world else None
+        if world:
+            if args.scene or control_room or args.tracks:
+                raise ValueError("--world uses the blank stylus rig and a single aligned soundtrack.")
+            if not world.is_file():
+                raise ValueError(f"World module not found: {world}")
+            scene = ASSETS/"stylus_stage.py"
+            config = args.config.expanduser().resolve() if args.config else None
+            length = world_duration(config)
+        else:
+            scene = (args.scene or ASSETS/("control_room.py" if control_room else "sidewalk_groove.py")).resolve()
+            config = (args.config or ASSETS/("control_room.json" if control_room else "scene.json")).resolve()
+            length = CONTROL_ROOM_LENGTH if control_room else LENGTH
+            settings = read_config(config, control_room)
+        if control_room and args.tracks:
+            raise ValueError("Control Room uses --soundtrack for an aligned single-track master.")
+        if args.soundtrack and not (control_room or world):
+            raise ValueError("--soundtrack requires --world or --preset control-room.")
         out = args.out.expanduser().resolve()
         if not scene.is_file():
             raise ValueError(f"Scene not found: {scene}")
-        read_config(config)
         if out.exists() and (not out.is_dir() or any(out.iterdir())):
             raise ValueError(f"Choose a new or empty output directory: {out}")
         ffmpeg = executable(args.ffmpeg,"FFmpeg") if args.mode != "proof" else None
         if args.tracks and any(not path.expanduser().is_file() for path in args.tracks):
             raise ValueError("Both audio inputs must be readable local files.")
-        from math import isfinite
         if any(not isfinite(n) or n < 0 for n in args.track_starts):
             raise ValueError("Track offsets must be finite and nonnegative.")
+        if args.soundtrack:
+            sound = args.soundtrack.expanduser().resolve()
+            if not sound.is_file():
+                raise ValueError("The soundtrack must be a readable local file.")
+            if ffmpeg:
+                subprocess.run([ffmpeg,"-v","error","-xerror","-i",str(sound),
+                                "-map","0:a:0","-t","0.5","-f","null","-"],check=True)
         if args.tracks and ffmpeg:
             for track,start in zip(args.tracks,args.track_starts):
                 subprocess.run([ffmpeg,"-v","error","-xerror","-ss",str(start),"-i",str(track.expanduser().resolve()),
                                 "-map","0:a:0","-t","0.5","-f","null","-"],check=True)
         out.mkdir(parents=True,exist_ok=True)
-        subprocess.run([blender,"-b","--factory-startup","--python-exit-code","1","-P",str(scene),
-                        "--","--out",str(out),"--mode",args.mode,"--engine",args.engine,
-                        "--config",str(config)],check=True)
+        bake = [blender,"-b","--factory-startup","--python-exit-code","1","-P",str(scene),
+                "--","--out",str(out),"--mode",args.mode,"--engine",args.engine]
+        if config:
+            bake += ["--config",str(config)]
+        if world:
+            bake += ["--world",str(world)]
+        subprocess.run(bake,check=True)
         if args.mode=="proof":
             print(f"Proof frames and editable scene: {out}")
             return 0
         video_input=out/"frames"/"s_%04d.png"
-        for frame in range(1,LENGTH*24+1):
+        for frame in range(1,round(length*24)+1):
             if not (video_input.parent / f"s_{frame:04d}.png").is_file():
                 raise ValueError(f"Missing rendered frame {frame}.")
-        sound=out/"soundtrack.wav"
-        write_score(sound,music=not args.tracks)
-        command=[ffmpeg,"-hide_banner","-loglevel","error","-n","-framerate","24","-i",str(video_input),"-i",str(sound)]
+        if not args.soundtrack and not world:
+            sound=out/"soundtrack.wav"
+            if control_room:
+                write_control_room_score(sound, settings)
+            else:
+                write_score(sound,music=not args.tracks)
+        command=[ffmpeg,"-hide_banner","-loglevel","error","-n","-framerate","24","-i",str(video_input)]
+        if world and not args.soundtrack:
+            command+=["-f","lavfi","-t",str(length),"-i","anullsrc=r=48000:cl=stereo"]
+        else:
+            command+=["-i",str(sound)]
         if args.tracks:
             for path in args.tracks:
                 command+=["-i",str(path.expanduser().resolve())]
@@ -109,9 +178,11 @@ def main():
             command+=["-filter_complex",";".join(filters),"-map","0:v:0","-map","[audio]"]
         else:
             command+=["-map","0:v:0","-map","1:a:0"]
+        if args.soundtrack:
+            command+=["-af",f"aresample=48000,aformat=channel_layouts=stereo,apad,atrim=duration={length}"]
         output=out/"paper-vinyl.mp4"
-        command+=["-vf","scale=out_color_matrix=bt709:out_range=tv,format=yuv420p",
-                  "-colorspace","bt709","-color_range","tv","-color_primaries","bt709","-color_trc","bt709",
+        command+=["-vf","scale=trunc(iw/2)*2:trunc(ih/2)*2:out_color_matrix=bt709:out_range=tv,format=yuv420p",
+                  "-colorspace","bt709","-color_range","tv","-color_primaries","bt709","-color_trc","iec61966-2-1" if control_room or world else "bt709",
                   "-c:v","libx264","-crf","17","-c:a","aac","-b:a","192k","-movflags","+faststart",str(output)]
         subprocess.run(command,check=True)
         subprocess.run([ffmpeg,"-v","error","-xerror","-i",str(output),"-map","0:v:0","-map","0:a:0",
