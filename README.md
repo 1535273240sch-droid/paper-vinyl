@@ -40,7 +40,15 @@ npx --yes skills add Rain-dust/paper-vinyl --skill paper-vinyl --agent codex --c
 
 想看一段音乐怎样牵动整座场景，可以对照《Psycho · 盲区站》的四张成片帧，跟着低音的进入、抽空和回归，读出列车为什么出洞、停车，又为什么放行。[逐拍制作拆解](skills/paper-vinyl/references/phrase-choreography.md)
 
+《Walk Away · 双星天文台》里，彗星沿弧线持续飞行，一记低鼓却能沿台阶和唱机刻度传到观众眼前。六张成片帧展示普通拍、低鼓留空和重入的区别，以及同一拍在四分之一秒内怎样走过整台唱机。[光脉版动作与灯光拆解](skills/paper-vinyl/references/flow-and-pulse.md)
+
+AJR《屋顶铜管秀》的两版用了同一段录音。把画面并排播放，能看到给鼓槌留出回弹时间之后，重拍怎样从触鼓一路传到号沿。制作新曲时，Agent 会先用实际混音和最终机位试排最密的一句，再渲染全片。[两版动态对照与带声试排](skills/paper-vinyl/references/beat-rehearsal.md)
+
+《空洞之心》把一记鼓拆成了三个可见时刻。纸拱先蓄力，在鼓头响起的那一帧压到底，随后回弹，金环沿唱片传开。两版同拍对照展示了怎样在整机镜头里看清这一击。[找鼓点起音、排主体动作与回弹](skills/paper-vinyl/references/attack-and-rebound.md)
+
 ## 装好后直接出片
+
+《Se Me Nota》把空中的主角从直升机交给拖旗水上飞机，再在重鼓回来时交还。《Throwaway》则让蝴蝶飞过空拍，只取几处鼓点，让花瓣上的露珠碰到黑胶。这两例可以一起看，判断一段音乐该增加动线，还是该给主角腾出空间。[飞行、拖旗与流光](skills/paper-vinyl/references/flight-and-trails.md) · [从跑灯改成落露](skills/paper-vinyl/references/dewfall.md)
 
 > 用 `$paper-vinyl` 跑一遍《街角开舞》模板，生成 24 秒 MP4。完整展示落针、街区第二圈、换轨、鲸跃和收景，使用模板的原创声轨。
 

@@ -6,8 +6,11 @@
 
 ```sh
 python scripts/render.py --world ./my_world.py --config ./look.json --mode proof --out ./new-proof
+blender --factory-startup -b ./new-proof/paper-vinyl.blend --python-exit-code 1 -P scripts/rehearse_phrase.py -- --mix ./aligned-mix.wav --start 9.8 --end 12.6 --out ./review/phrase.mp4
 python scripts/render.py --world ./my_world.py --config ./look.json --soundtrack ./aligned-mix.wav --mode final --out ./new-film
 ```
+
+上例的 9.8–12.6 秒换成自己片子里最容易挤在一起的一句。第一步定构图和盘面相位，第二步带声连看动作能否赶上下一拍。若需要调整，在世界模块改动作后，用新的输出目录重建工程并复看。[试排方法与 AJR 同拍对照](beat-rehearsal.md)
 
 配置可选。`timeline` 下的 `duration`、`land` 和 `lift` 按成片秒数填写，`bpm` 决定底稿的旋转尺度。`proof_times` 用于挑选落针、主要拍点和收景画面。`title`、`artist_credit`、`plinth_mark`、`materials` 和 `backdrop` 控制封套、底座和环境的基础观感。底座、唱臂改型和立体布景见 [背景与唱机设计](set-and-hardware.md)。`--soundtrack` 从成片零秒播放已经对齐的混音。
 
@@ -78,7 +81,9 @@ python scripts/render.py --out ./my-film --tracks ./a.wav ./b.wav --track-starts
 python scripts/check_audio_sync.py --source ./track.m4a --film ./paper-vinyl.mp4 --media-in 18 --film-in 1.2 --anchors 19 24.5 31 --limit-ms 20
 ```
 
-工具用局部波形估算成片时间。`audio_offset_ms` 为正表示音频比预期晚。`correlation` 用于识别可靠匹配。匹配不可靠时换一个更明确的瞬态。怀疑偏移超出默认范围时可用 `--search-ms` 调整范围。若已经逐帧找出可见动作的开始，为每个锚点提供一个 `--visual-frames` 和相应的 `--fps`。`visual_minus_audio_ms` 为正表示画面起动比测到的声音晚。帧 1 对应成片 0 秒。
+工具用局部波形估算成片时间。`audio_offset_ms` 为正表示音频比预期晚。`correlation` 用于识别可靠匹配。匹配不可靠时换一个更明确的瞬态。怀疑偏移超出默认范围时可用 `--search-ms` 调整范围。
+
+对每个锚点，从画面中读出预定事件的帧号，例如槌头接触鼓皮的帧，传入 `--visual-frames` 和实际 `--fps`。`visual_minus_audio_ms` 为正表示画面事件晚于声音。帧 1 是被检查视频的第一帧。需要检查同时发生的事件时，加 `--visual-limit-ms` 指定允许的绝对偏差。动作超限会返回 `visual_outside_limit` 并以非零状态退出。设计为延后的接力可直接读取时间差，并按该乐句的预期判断。[一记鼓槌的实测例子](beat-rehearsal.md)
 
 保留媒体时间戳再做对照。原曲首个解码帧可能晚于媒体 0 秒。从裸样本读出的标记若以首个样本为零，先换算成媒体秒数。检查报告可帮助发现混音、AAC 入场和截头造成的固定偏移。结合 [起动、峰值与接力](beat-driven-scenes.md#把拍点落实到成片帧) 审看片段。
 

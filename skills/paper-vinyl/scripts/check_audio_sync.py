@@ -75,11 +75,13 @@ def main():
     parser.add_argument("--anchors", type=float, nargs="+", required=True,
                         help="Recognizable transients, in source-file seconds.")
     parser.add_argument("--visual-frames", type=int, nargs="+",
-                        help="Optional first visible action frame for each anchor. Frame 1 is film time zero.")
+                        help="Observed visual event frame for each anchor. Frame 1 is film time zero.")
     parser.add_argument("--fps", type=float, default=24., help="Frame rate for visual-frame comparison.")
     parser.add_argument("--search-ms", type=float, default=180., help="Maximum offset to look for in either direction.")
     parser.add_argument("--limit-ms", type=float,
                         help="Optional allowable absolute audio placement error.")
+    parser.add_argument("--visual-limit-ms", type=float,
+                        help="Optional allowable gap between observed visual frames and matched audio cues.")
     parser.add_argument("--ffmpeg", default="ffmpeg")
     args = parser.parse_args()
     offsets = args.anchors + [args.media_in, args.film_in]
@@ -96,6 +98,11 @@ def main():
     if args.visual_frames and (len(args.visual_frames) != len(args.anchors)
                                or min(args.visual_frames) < 1):
         parser.error("Provide one positive visual frame per audio anchor.")
+    if args.visual_limit_ms is not None:
+        if not args.visual_frames:
+            parser.error("--visual-limit-ms requires --visual-frames.")
+        if not isfinite(args.visual_limit_ms) or args.visual_limit_ms < 0:
+            parser.error("--visual-limit-ms must be finite and nonnegative.")
 
     expected = [t - args.media_in + args.film_in for t in args.anchors]
     search = max(1, round(RATE * args.search_ms / 1000))
@@ -124,10 +131,15 @@ def main():
             visual = (frame - 1) / args.fps
             row["visual_frame"] = frame
             row["visual_minus_audio_ms"] = round((visual - at) * 1000, 2) if at is not None else None
+            if args.visual_limit_ms is not None:
+                row["visual_within_limit"] = (abs(visual - at) * 1000 <= args.visual_limit_ms
+                                              if at is not None else None)
         if at is None:
             row["status"] = "unmatched"
         elif args.limit_ms is not None and abs(at - target) * 1000 > args.limit_ms:
             row["status"] = "outside_limit"
+        elif row.get("visual_within_limit") is False:
+            row["status"] = "visual_outside_limit"
         else:
             row["status"] = "matched"
         passed = passed and row["status"] == "matched"
