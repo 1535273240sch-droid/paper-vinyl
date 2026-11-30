@@ -12,9 +12,11 @@ import bpy
 from mathutils import Vector
 from mathutils.geometry import tessellate_polygon
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from world_timeline import read_timeline
+
 TAU = math.tau
 RADIANS = math.radians
-FPS = 24
 DISC_X = -.40
 DISC_Z = .582
 DISC_R = 1.975
@@ -34,14 +36,10 @@ OPTIONS = parser.parse_args(sys.argv[sys.argv.index("--")+1:] if "--" in sys.arg
 REVIEW_DIR = OPTIONS.out.expanduser().resolve()
 REVIEW_DIR.mkdir(parents=True,exist_ok=True)
 CONFIG = json.loads(OPTIONS.config.read_text(encoding="utf-8-sig")) if OPTIONS.config else {}
-clock = CONFIG.get("timeline",{})
-LENGTH = float(clock.get("duration",22))
-LAND_AT = float(clock.get("land",1.038))
-BEAT = 60/float(clock.get("bpm",104))
-LIFT_AT = float(clock.get("lift",19.5))
-if not .72<LAND_AT<LIFT_AT<LENGTH-.6:
-    raise ValueError("The timeline needs time for needle landing, playback and return.")
-FRAME_END = round(LENGTH*FPS)
+timeline = read_timeline(CONFIG)
+FPS, FRAME_END = timeline.fps, timeline.frames
+LENGTH, LAND_AT, LIFT_AT = timeline.duration, timeline.land, timeline.lift
+BEAT = 60 / timeline.bpm
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
 scene.render.fps = FPS
@@ -68,15 +66,17 @@ scene.view_settings.exposure = .20
 bpy.context.preferences.edit.keyframe_new_interpolation_type = "LINEAR"
 
 
-def collection(name):
+def collection(name, parent=None):
     group = bpy.data.collections.new(name)
-    scene.collection.children.link(group)
+    (parent or scene.collection).children.link(group)
     return group
 
 
 deck = collection("01 | Turntable & sleeve")
 paper = collection("02 | Rotating paper scenery")
 lights = collection("03 | Studio")
+stock_case = collection("Stock case and controls", deck)
+stock_arm = collection("Stock arm body, bearing and rest", deck)
 
 
 def add_object(name, data, group, parent=None, loc=(0, 0, 0)):
@@ -316,7 +316,7 @@ TITLE = CONFIG.get("title", "PAPER VINYL")
 ARTIST = CONFIG.get("artist_credit", "PAPER VINYL")
 
 
-def text(name, value, size, at, mat, font=bold, parent=None, rotate=(0,0,0), tracking=1):
+def text(name, value, size, at, mat, font=bold, parent=None, rotate=(0,0,0), tracking=1, group=deck):
     data = bpy.data.curves.new(name, "FONT")
     data.body = value
     data.align_x = "CENTER"
@@ -327,7 +327,7 @@ def text(name, value, size, at, mat, font=bold, parent=None, rotate=(0,0,0), tra
     data.space_character = tracking
     data.extrude = .0005
     data.materials.append(mat)
-    obj = add_object(name,data,deck,parent,at)
+    obj = add_object(name,data,group,parent,at)
     obj.rotation_euler = rotate
     return obj
 
@@ -335,7 +335,7 @@ def text(name, value, size, at, mat, font=bold, parent=None, rotate=(0,0,0), tra
 
 # The body is deliberately scene-neutral. Local material overrides carry the
 # case and sleeve palette into a new short without importing its scenery.
-box("Studio ground",(0,0,-.07),(200,200,.12),tabletop,lights)
+ground = box("Studio ground",(0,0,-.07),(200,200,.12),tabletop,lights)
 hull_material=material("Deck body","29363A",.43,.12,paper_bump=True)
 edge_material=material("Deck face trim","946738",.42,.24,paper_bump=True)
 upper_material=material("Deck face","455553",.49,.08,paper_bump=True)
@@ -343,23 +343,23 @@ panel_material=material("Deck badge","D1B38D",.56,.16)
 face_dark=material("Deck controls","282A29",.43)
 for x in (-2.3,2.36):
     for y in (-1.72,1.68):
-        cylinder("Vibration isolation foot",.204,.106,(x,y,.053),rubber,segments=32,bevel=.024)
-box("Rounded mechanical plinth",(.0,0,.233),(5.53,4.56,.282),hull_material,bevel=.139)
-box("Contrasting deck perimeter",(.0,0,.361),(5.475,4.505,.099),edge_material,bevel=.052)
-box("Deck inset panel",(.0,0,.412),(5.35,4.365,.101),upper_material,bevel=.062)
-box("Inset front plaque",(-1.76,-2.264,.242),(1.24,.065,.126),panel_material,bevel=.026)
+        cylinder("Vibration isolation foot",.204,.106,(x,y,.053),rubber,segments=32,group=stock_case,bevel=.024)
+box("Rounded mechanical plinth",(.0,0,.233),(5.53,4.56,.282),hull_material,group=stock_case,bevel=.139)
+box("Contrasting deck perimeter",(.0,0,.361),(5.475,4.505,.099),edge_material,group=stock_case,bevel=.052)
+box("Deck inset panel",(.0,0,.412),(5.35,4.365,.101),upper_material,group=stock_case,bevel=.062)
+box("Inset front plaque",(-1.76,-2.264,.242),(1.24,.065,.126),panel_material,group=stock_case,bevel=.026)
 text("Plinth design name",CONFIG.get("plinth_mark","PAPER VINYL"),.066,(-1.76,-2.300,.248),
-     face_dark,bold,rotate=(math.pi/2,0,0),tracking=1.10)
+     face_dark,bold,rotate=(math.pi/2,0,0),tracking=1.10,group=stock_case)
 for x in (.91,1.121,1.333):
-    obj=cylinder("Front mechanical button",.042,.036,(x,-2.279,.249),arm_gold,segments=24,bevel=.007)
+    obj=cylinder("Front mechanical button",.042,.036,(x,-2.279,.249),arm_gold,segments=24,group=stock_case,bevel=.007)
     obj.rotation_euler.x=math.pi/2
 for x in (-.634,-.514,-.394,-.274,-.154,-.034,.086,.206,.326,.446):
-    box("Recessed front grille",(x,-2.282,.243),(.052,.014,.045),face_dark,bevel=.005)
+    box("Recessed front grille",(x,-2.282,.243),(.052,.014,.045),face_dark,group=stock_case,bevel=.005)
 # Flush hardware on the right of the platter catches the rim light.
 for y in (-2.02,2.008):
     for x in (-2.425,2.474):
-        cylinder("Deck panel machine screw",.030,.011,(x,y,.463),machined,segments=24,bevel=.003)
-        box("Screw head slot",(x,y,.469),(.038,.004,.0018),face_dark)
+        cylinder("Deck panel machine screw",.030,.011,(x,y,.463),machined,segments=24,group=stock_case,bevel=.003)
+        box("Screw head slot",(x,y,.469),(.038,.004,.0018),face_dark,group=stock_case)
 cylinder("Fixed center spindle",.04,.15,(DISC_X,0,DISC_Z+.071),machined,segments=36,bevel=.012)
 cylinder("Platter lower rubber layer",2.004,.069,(DISC_X,0,.489),rubber,bevel=.014)
 cylinder("Platter champagne rim",2.004,.060,(DISC_X,0,.539),machined,segments=192,bevel=.010)
@@ -380,13 +380,13 @@ for i in range(25):
     theta = i*TAU/25
     if i < 23:
         at = (2.25+math.cos(theta)*.193,-1.72+math.sin(theta)*.193,.539)
-        mark=box("Knob knurl",at,(.016,.018,.063),arm_gold,bevel=.003)
+        mark=box("Knob knurl",at,(.016,.018,.063),arm_gold,group=stock_case,bevel=.003)
         mark.rotation_euler.z=theta
-cylinder("Knob seat",.213,.023,(2.25,-1.72,.479),rubber,segments=64,bevel=.010)
-cylinder("Brass playback knob",.190,.099,(2.25,-1.72,.533),arm_gold,segments=64,bevel=.021)
-box("Knob index",(2.221,-1.80,.585),(.018,.057,.008),dark,bevel=.004)
-cylinder("Recessed pilot lamp socket",.042,.012,(2.60,-1.72,.471),machined,segments=32,bevel=.005)
-cylinder("Amber pilot light",.030,.013,(2.60,-1.72,.483),led,segments=32,bevel=.006)
+cylinder("Knob seat",.213,.023,(2.25,-1.72,.479),rubber,segments=64,group=stock_case,bevel=.010)
+cylinder("Brass playback knob",.190,.099,(2.25,-1.72,.533),arm_gold,segments=64,group=stock_case,bevel=.021)
+box("Knob index",(2.221,-1.80,.585),(.018,.057,.008),dark,group=stock_case,bevel=.004)
+cylinder("Recessed pilot lamp socket",.042,.012,(2.60,-1.72,.471),machined,segments=32,group=stock_case,bevel=.005)
+cylinder("Amber pilot light",.030,.013,(2.60,-1.72,.483),led,segments=32,group=stock_case,bevel=.006)
 
 base_pivot = (2.035,1.37,.984)
 nx = DISC_X+NEEDLE_R*math.cos(NEEDLE_ANGLE)
@@ -397,16 +397,16 @@ for i,(r,d,z,m) in enumerate([
     (.352,.050,.489,rubber),(.326,.095,.554,arm_gold),
     (.255,.142,.663,arm_gold),(.197,.149,.808,machined),
     (.153,.125,.924,arm_gold)]):
-    cylinder(f"Tonearm pivot collar {i}",r,d,(*base_pivot[:2],z),m,segments=64,bevel=.014)
+    cylinder(f"Tonearm pivot collar {i}",r,d,(*base_pivot[:2],z),m,group=stock_arm,segments=64,bevel=.014)
 arm_rot = add_object("Tonearm lateral cue",None,deck,loc=base_pivot)
 arm_lift = add_object("Tonearm lift hinge",None,deck,parent=arm_rot)
 curve("Continuous brass S tube",
       [(-.68,0,0),(-.26,0,0),(.34,-.035,0),(.70,-.16,-.012),
        (1.13,-.24,-.040),(length-.27,-.09,-.055),(length-.12,0,-.068)],
-      .058,arm_gold,parent=arm_lift,bezier=True)
-collar=cylinder("Counterweight",.180,.269,(-.48,0,.012),arm_gold,parent=arm_lift,segments=72,bevel=.019)
+      .058,arm_gold,group=stock_arm,parent=arm_lift,bezier=True)
+collar=cylinder("Counterweight",.180,.269,(-.48,0,.012),arm_gold,group=stock_arm,parent=arm_lift,segments=72,bevel=.019)
 collar.rotation_euler.y=math.pi/2
-collar=cylinder("Counterweight rubber collar",.141,.052,(-.326,0,.012),rubber,parent=arm_lift,segments=48,bevel=.008)
+collar=cylinder("Counterweight rubber collar",.141,.052,(-.326,0,.012),rubber,group=stock_arm,parent=arm_lift,segments=48,bevel=.008)
 collar.rotation_euler.y=math.pi/2
 box("Headshell",(length-.012,0,-.095),(.31,.184,.060),graphite,parent=arm_lift,bevel=.018)
 for x in (length-.104,length-.004):
@@ -416,7 +416,7 @@ box("Phono cartridge",(length+.025,0,-.184),(.185,.138,.126),dark,parent=arm_lif
 box("Ivory stylus carrier",(length+.022,0,-.273),(.132,.104,.058),cream,parent=arm_lift,bevel=.006)
 curve("Diamond cantilever",[(length+.039,0,-.294),(length+.014,0,DISC_Z-base_pivot[2]+.040),
                            (length,0,DISC_Z-base_pivot[2]+.0015)],.012,machined,parent=arm_lift)
-cylinder("Needle tip",.012,.025,(length,0,DISC_Z-base_pivot[2]+.0125),dark,parent=arm_lift,segments=12)
+tip = cylinder("Needle tip",.012,.025,(length,0,DISC_Z-base_pivot[2]+.0125),dark,parent=arm_lift,segments=12)
 # A felt-lined brass yoke supports the arm in its returned position.
 rest_az=yaw+RADIANS(31)
 rest_len=1.65
@@ -424,14 +424,14 @@ rest_yaw=RADIANS(6.9)
 rest_x=base_pivot[0]+rest_len*math.cos(rest_yaw)*math.cos(rest_az)+.14*math.sin(rest_az)
 rest_y=base_pivot[1]+rest_len*math.cos(rest_yaw)*math.sin(rest_az)-.14*math.cos(rest_az)
 rest_z=base_pivot[2]+rest_len*math.sin(rest_yaw)-.054
-cylinder("Arm rest brass foot",.095,.033,(rest_x,rest_y,.485),machined,segments=40,bevel=.008)
-cylinder("Arm rest post",.036,rest_z-.564,(rest_x,rest_y,(rest_z-.564)*.5+.50),arm_gold,segments=32)
+cylinder("Arm rest brass foot",.095,.033,(rest_x,rest_y,.485),machined,group=stock_arm,segments=40,bevel=.008)
+cylinder("Arm rest post",.036,rest_z-.564,(rest_x,rest_y,(rest_z-.564)*.5+.50),arm_gold,group=stock_arm,segments=32)
 for sign in (-1,1):
     coords=[]
     for across,up in ((0,-.064),(.037,-.061),(.071,-.035),(.086,.057)):
         coords.append((rest_x-across*sign*math.sin(rest_az),rest_y+across*sign*math.cos(rest_az),rest_z+up))
-    curve("Felt-lined cue yoke",coords,.0125,rubber,bezier=True)
-curve("Manual lift lever",[(2.385,1.36,.582),(2.49,1.38,.63),(2.536,1.38,.87)],.020,arm_gold)
+    curve("Felt-lined cue yoke",coords,.0125,rubber,group=stock_arm,bezier=True)
+curve("Manual lift lever",[(2.385,1.36,.582),(2.49,1.38,.63),(2.536,1.38,.87)],.020,arm_gold,group=stock_arm)
 
 
 def eased(v):
@@ -513,6 +513,10 @@ def smoothpath(points,t):
 
 def phase_open(t,start,rise,close,fall):
     return eased((t-start)/rise)*(1.-eased((t-close)/fall))
+
+def unfold(beat, start, rise):
+    """An opening joint that stays deployed on later revolutions."""
+    return eased((beat-start)/rise)
 
 def activate_surface(keys,level,f):
     pleat,seed=keys
@@ -604,21 +608,39 @@ def place(name,xyz=(0,0,0),parent=None):
     return add_object(name,None,paper,parent if parent is not None else rotor,xyz)
 
 
+camera=bpy.data.cameras.new("Full machine overview")
+camera.type="ORTHO"
+cam=add_object("Paper Vinyl camera",camera,lights)
+scene.camera=cam
+
 stage=SimpleNamespace(
     scene=scene, config=CONFIG, materials=material, box=box, cylinder=cylinder, curve=curve,
     MeshParts=MeshParts, add_object=add_object, card_xy=card_xy, disc_xz=disc_xz,
-    little_cylinder=little_cylinder, polar_mesh=polar_mesh, ease=eased, phase=phase_open,
+    little_cylinder=little_cylinder, polar_mesh=polar_mesh, ease=eased, phase=phase_open, unfold=unfold,
     visible=set_hidden, move=key_location, rotate=key_rotation, scale=key_scale,
     fold=scaling, path=smoothpath, support_ready=support_ready, add_floor=add_floor,
     place=place, text=text, paper=paper, deck=deck, lights=lights, rotor=rotor,
-    cover=sleeve, land=LAND_AT, lift=LIFT_AT, duration=LENGTH, beat=BEAT,
+    cover=sleeve, ground=ground, camera=cam, pivot=arm_rot, arm=arm_lift, tip=tip,
+    arm_length=length, disc_x=DISC_X, disc_z=DISC_Z, disc_radius=DISC_R, needle_xy=(nx,ny),
+    land=LAND_AT, lift=LIFT_AT, ending=timeline.ending, duration=LENGTH, beat=BEAT, fps=FPS,
     paper_cover=paper_cover, paper_print=paper_print, paper_spot=paper_spot,
 )
 update=None
 if OPTIONS.world:
     world_path=OPTIONS.world.resolve()
     sys.path.insert(0,str(world_path.parent))
-    update=runpy.run_path(str(world_path))["build"](stage)
+    module=runpy.run_path(str(world_path))
+    for hook, original in (("build_case",stock_case), ("build_arm",stock_arm)):
+        if hook in module:
+            original.hide_render=True
+            original.hide_viewport=True
+            module[hook](stage)
+        else:
+            # Earlier world modules may look up stock pieces directly in stage.deck.objects.
+            for part in list(original.objects):
+                deck.objects.link(part)
+                original.objects.unlink(part)
+    update=module["build"](stage)
 
 world=bpy.data.worlds.new("Studio surroundings")
 world.use_nodes=True
@@ -647,10 +669,11 @@ for i,tone in enumerate(colors):
 links.new(noise.outputs["Fac"],ramp.inputs[0])
 links.new(ramp.outputs[0],next(n for n in nodes if n.type=="BSDF_PRINCIPLED").inputs["Base Color"])
 
-camera=bpy.data.cameras.new("Full machine overview")
-camera.type="ORTHO"
-cam=add_object("Paper Vinyl camera",camera,lights)
-scene.camera=cam
+base_camera=CONFIG.get("camera",[1.18,-10.6,6.4])
+target=Vector(CONFIG.get("camera_target",[-1.02,.08,.85]))
+width=float(CONFIG.get("camera_width",9.21))
+locked=CONFIG.get("camera_locked",False)
+approach_scale=min(1., LAND_AT/.8)
 for f in range(1,FRAME_END+1):
     t=(f-1)/FPS
     q=(t-LAND_AT)/BEAT
@@ -661,36 +684,39 @@ for f in range(1,FRAME_END+1):
     spin=landing if q<0 else -TAU*(revolutions(min(q,lift_beat)) + .031*brake)
     rotor.rotation_euler.z=spin
     rotor.keyframe_insert(data_path="rotation_euler",index=2,frame=f)
-    lateral=1-eased((t-.12)/.59)+eased((t-LIFT_AT-.30)/.79)
+    lateral=1-eased((t/approach_scale-.12)/.59)+eased((t-LIFT_AT-.30)/.79)
     arm_rot.rotation_euler.z=yaw+lateral*RADIANS(31)
-    arm_lift.rotation_euler.y=-RADIANS(10.8)*(1-eased((t-.64)/(LAND_AT-.64))
+    arm_lift.rotation_euler.y=-RADIANS(10.8)*(1-eased((t-.64*approach_scale)/(LAND_AT-.64*approach_scale))
                              +eased((t-LIFT_AT)/.37)-.36*eased((t-LIFT_AT-.98)/.38))
     arm_rot.keyframe_insert(data_path="rotation_euler",index=2,frame=f)
     arm_lift.keyframe_insert(data_path="rotation_euler",index=1,frame=f)
     for i,(obj,keys) in enumerate(floor):
-        power=phase_open(q,.5*i,.43,lift_beat+.86+i*.023,.49)
+        power=unfold(q,.5*i,.43) if timeline.ending=="hold" else phase_open(q,.5*i,.43,lift_beat+.86+i*.023,.49)
         activate_surface(keys,power,f)
         set_hidden(obj,power>.00022,f)
     if update:
         update(f,t,q,spin)
     move=eased((t-2)/(max(2.,LIFT_AT-5.)))
     back=eased((t-LIFT_AT)/1.38)
-    base_camera=CONFIG.get("camera",[1.18,-10.6,6.4])
+    if locked:
+        move=back=0.
     cam.location=(base_camera[0]-.24*move+.24*back,
                   base_camera[1],base_camera[2]-.24*move+.24*back)
-    cam.rotation_euler=(Vector((-1.02,.08,.85))-cam.location).to_track_quat("-Z","Y").to_euler()
+    cam.rotation_euler=(target-cam.location).to_track_quat("-Z","Y").to_euler()
     cam.keyframe_insert(data_path="location",frame=f)
     cam.keyframe_insert(data_path="rotation_euler",frame=f)
-    camera.ortho_scale=9.21-.27*move+.27*back
+    camera.ortho_scale=width-.27*move+.27*back
     camera.keyframe_insert(data_path="ortho_scale",frame=f)
 
-for name,time in (("Needle lands",LAND_AT),("Needle lifts",LIFT_AT)):
-    scene.timeline_markers.new(name,frame=round(time*FPS)+1)
+scene.timeline_markers.new("Needle lands",frame=round(LAND_AT*FPS)+1)
+if timeline.ending=="lift":
+    scene.timeline_markers.new("Needle lifts",frame=round(LIFT_AT*FPS)+1)
 scene.frame_set(round(.68*FRAME_END))
 bpy.ops.file.pack_all()
 bpy.ops.wm.save_as_mainfile(filepath=str(REVIEW_DIR/"paper-vinyl.blend"))
 if OPTIONS.mode=="proof":
-    marks=CONFIG.get("proof_times",[.6,LAND_AT+.05,LENGTH*.26,LENGTH*.51,LENGTH*.76,LIFT_AT+.34,LENGTH-.15])
+    ending_mark=LIFT_AT+.34 if timeline.ending=="lift" else LENGTH*.9
+    marks=CONFIG.get("proof_times",[min(.6,LAND_AT*.6),LAND_AT+.05,LENGTH*.26,LENGTH*.51,LENGTH*.76,ending_mark,LENGTH-1/FPS])
     for i,t in enumerate(marks):
         scene.frame_set(max(1,min(FRAME_END,round(t*FPS)+1)))
         scene.render.filepath=str(REVIEW_DIR/f"proof_{i:02d}.png")

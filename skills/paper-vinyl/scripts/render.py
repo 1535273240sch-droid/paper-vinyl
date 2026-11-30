@@ -15,6 +15,7 @@ ASSETS = Path(__file__).resolve().parent.parent / "assets"
 sys.path.insert(0, str(ASSETS))
 from control_room_cues import LENGTH as CONTROL_ROOM_LENGTH, cue_times
 from control_room_score import write_control_room_score
+from world_timeline import read_timeline
 
 
 def executable(value, label):
@@ -61,23 +62,6 @@ def read_config(path, control_room=False):
     return data
 
 
-def world_duration(config):
-    if config is None:
-        return 22.
-    data = json.loads(config.read_text(encoding="utf-8-sig"))
-    if not isinstance(data, dict) or not isinstance(data.get("timeline", {}), dict):
-        raise ValueError("The world configuration and its timeline must be JSON objects.")
-    clock = data.get("timeline", {})
-    values = [clock.get(key, fallback) for key,fallback in
-              (("duration",22.),("land",1.038),("lift",19.5),("bpm",104.))]
-    if any(type(v) not in (int, float) for v in values) or not all(isfinite(v) for v in values):
-        raise ValueError("The world timeline needs finite numeric values.")
-    duration,land,lift,bpm = values
-    if not .72 < land < lift < duration-.6 or bpm <= 0:
-        raise ValueError("Choose a positive bpm and leave time for landing, playback and needle return.")
-    return round(duration*24)/24
-
-
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", required=True, type=Path, help="New or empty output directory")
@@ -107,8 +91,10 @@ def main():
                 raise ValueError(f"World module not found: {world}")
             scene = ASSETS/"stylus_stage.py"
             config = args.config.expanduser().resolve() if args.config else None
-            length = world_duration(config)
+            timeline = read_timeline(json.loads(config.read_text(encoding="utf-8-sig")) if config else {})
+            length, fps = timeline.duration, timeline.fps
         else:
+            fps = 24
             scene = (args.scene or ASSETS/("control_room.py" if control_room else "sidewalk_groove.py")).resolve()
             config = (args.config or ASSETS/("control_room.json" if control_room else "scene.json")).resolve()
             length = CONTROL_ROOM_LENGTH if control_room else LENGTH
@@ -150,7 +136,7 @@ def main():
             print(f"Proof frames and editable scene: {out}")
             return 0
         video_input=out/"frames"/"s_%04d.png"
-        for frame in range(1,round(length*24)+1):
+        for frame in range(1,round(length*fps)+1):
             if not (video_input.parent / f"s_{frame:04d}.png").is_file():
                 raise ValueError(f"Missing rendered frame {frame}.")
         if not args.soundtrack and not world:
@@ -159,7 +145,7 @@ def main():
                 write_control_room_score(sound, settings)
             else:
                 write_score(sound,music=not args.tracks)
-        command=[ffmpeg,"-hide_banner","-loglevel","error","-n","-framerate","24","-i",str(video_input)]
+        command=[ffmpeg,"-hide_banner","-loglevel","error","-n","-framerate",str(fps),"-i",str(video_input)]
         if world and not args.soundtrack:
             command+=["-f","lavfi","-t",str(length),"-i","anullsrc=r=48000:cl=stereo"]
         else:

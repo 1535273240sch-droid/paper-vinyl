@@ -38,6 +38,8 @@ npx --yes skills add Rain-dust/paper-vinyl --skill paper-vinyl --agent codex --c
 
 [新曲目的场景推导](skills/paper-vinyl/references/music-led-worlds.md)和[空盘底稿用法](skills/paper-vinyl/references/production.md)均随技能安装。
 
+《潮生贝厅》的[整机实帧与首版制作方法](skills/paper-vinyl/references/first-cut.md)演示如何从一记拨弦反推主体、底座、唱臂和布景，再从成片检查拍后的接力。新曲目可独立更换机身和臂体，场景随首次过针逐步展开，并在后续乐句中持续演奏。
+
 想看一段音乐怎样牵动整座场景，可以对照《Psycho · 盲区站》的四张成片帧，跟着低音的进入、抽空和回归，读出列车为什么出洞、停车，又为什么放行。[逐拍制作拆解](skills/paper-vinyl/references/phrase-choreography.md)
 
 《Walk Away · 双星天文台》里，彗星沿弧线持续飞行，一记低鼓却能沿台阶和唱机刻度传到观众眼前。六张成片帧展示普通拍、低鼓留空和重入的区别，以及同一拍在四分之一秒内怎样走过整台唱机。[光脉版动作与灯光拆解](skills/paper-vinyl/references/flow-and-pulse.md)

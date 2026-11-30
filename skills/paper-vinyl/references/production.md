@@ -12,11 +12,30 @@ python scripts/render.py --world ./my_world.py --config ./look.json --soundtrack
 
 上例的 9.8–12.6 秒换成自己片子里最容易挤在一起的一句。第一步定构图和盘面相位，第二步带声连看动作能否赶上下一拍。若需要调整，在世界模块改动作后，用新的输出目录重建工程并复看。[试排方法与 AJR 同拍对照](beat-rehearsal.md)
 
-配置可选。`timeline` 下的 `duration`、`land` 和 `lift` 按成片秒数填写，`bpm` 决定底稿的旋转尺度。`proof_times` 用于挑选落针、主要拍点和收景画面。`title`、`artist_credit`、`plinth_mark`、`materials` 和 `backdrop` 控制封套、底座和环境的基础观感。底座、唱臂改型和立体布景见 [背景与唱机设计](set-and-hardware.md)。`--soundtrack` 从成片零秒播放已经对齐的混音。
+配置可选。`timeline.duration` 和 `land` 按成片秒数填写，`bpm` 决定底稿的旋转尺度，具体击点取自录音。`proof_times` 可放入落针、主要击点、展开最满和最后一帧的时间。`title`、`artist_credit`、`plinth_mark`、`materials` 和 `backdrop` 可调基础外观。造型与立体布景见[背景与唱机设计](set-and-hardware.md)。`--soundtrack` 从成片零秒播放已经对齐的混音。
 
 世界模块导出 `build(stage)`，创建对象后返回一个 `update(frame, seconds, beat, spin)` 函数。`beat` 以落针为 0，`spin` 是当前盘面弧度。`stage` 提供 `rotor`、`cover`、`paper`、`deck`、`MeshParts`、`materials`、`place`、`visible`、`move`、`rotate`、`scale`、`fold` 和 `path`。所有场景对象在 `rotor` 下统一旋转，`place` 默认将空物件放在盘面坐标。需要扇区地纸时调用一次 `add_floor(面纸材质, 边缘材质)`。用 `support_ready(x, y)` 读取地纸在对应盘面坐标铺稳的拍位。场景若有额外旋转的局部坐标系，先转换到盘面坐标。
 
-为片段里选中的真实事件留出专属动作。要换曲速，先确定入场和片尾的实际时间，再设置节拍、落针和收折，最后检查音乐相位和可见性。
+为片段里选中的真实事件留出专属动作。要换曲速，先确定入场和片尾的实际时间，再设置节拍、落针和结尾方式，最后检查音乐相位和可见性。
+
+### 单曲持续展开与换壳
+
+新世界默认在播放中结束。下例用 48 fps、固定整机机位，在第一个半秒内落针。相机目标点与正交宽度均为场景单位，换场所后应按最高、最宽的动作重新取景。
+
+```json
+{
+  "timeline": {"duration": 16, "land": 0.4, "bpm": 96, "fps": 48, "ending": "hold"},
+  "camera_locked": true,
+  "camera": [1.6, -13.5, 6.3],
+  "camera_target": [-1.0, 0.0, 1.25],
+  "camera_width": 9.5
+}
+```
+
+- `hold` 让地纸只展开一次，针尖持续贴槽，转盘转至最后一帧。世界模块用 `stage.unfold(beat, start, rise)` 驱动铰链或形态键，参数单位都是拍，`beat` 使用传入的累计值。需要地纸承托时，从 `stage.support_ready(x, y)` 返回的盘面拍位开始。把拨弦、冲击、余韵另绑到成片秒数。此模式的 `stage.lift` 等于片长，工程不会生成抬针标记。
+- 确需收折时，用 `"ending": "lift"` 和具体 `"lift"` 秒数，并安排上层、墙脚、地面依次收回。已有配置单写 `lift` 即沿用抬针结尾。两个演示预设有各自的时间轴。
+- 世界模块除了原有的 `build(stage)`，可单独实现 `build_case(stage)` 或 `build_arm(stage)`。实现哪个，底稿就隐藏哪一组现成造型，然后调用该函数。底座组包含壳体、脚、面板和控制件。唱臂组包含轴套、臂管、配重和停靠架。把新件放入 `stage.deck`，底座托住唱盘下缘及轴座，转动臂体和配重以 `stage.arm` 为父级。其局部原点是转轴，局部 +X 指向唱头，`stage.arm_length` 给出到针尖的平面距离。固定轴套建在 `stage.pivot.location` 的水平位置。原唱头、悬臂和 `stage.tip` 仍随铰链工作；盘面高度是 `stage.disc_z`，`stage.needle_xy` 是落针的世界坐标。用播放、抬起和最大展开的实际姿态检查间隙。
+- `stage.cover` 是封套的本地坐标系，封面朝局部 −Y。`stage.ground` 可更换材质，或在世界模块里隐藏并建自己的承托面。`stage.camera` 可用来挂远景板；镜头方向与取景宽度由配置驱动。生成远景图只是可选手段，实体布景、绘制背景与程序化材质一样可以完成这层空间。
 
 ## 双轨模板《街角开舞》
 
