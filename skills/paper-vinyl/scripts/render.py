@@ -73,6 +73,7 @@ def main():
     parser.add_argument("--engine", choices=("eevee","cycles"), default="eevee")
     parser.add_argument("--blender", default="blender")
     parser.add_argument("--ffmpeg", default="ffmpeg")
+    parser.add_argument("--review-spec",type=Path,help="Same-pose rest controls for a recurring physical action. Verify the encoded movie before reporting completion.")
     parser.add_argument("--tracks", nargs=2, metavar=("SIDE_A","SIDE_B"), type=Path,
                         help="Optional local audio tracks you can use in the output")
     parser.add_argument("--soundtrack", type=Path,
@@ -81,6 +82,8 @@ def main():
                         help="Cue offsets in the input tracks, in seconds")
     args = parser.parse_args()
     try:
+        if args.review_spec and (args.mode=="proof" or not args.review_spec.is_file()):
+            raise ValueError("--review-spec requires a readable control spec and a movie output mode.")
         blender = executable(args.blender,"Blender")
         control_room = args.preset == "control-room"
         world = args.world.expanduser().resolve() if args.world else None
@@ -131,6 +134,8 @@ def main():
             bake += ["--config",str(config)]
         if world:
             bake += ["--world",str(world)]
+            if args.soundtrack:
+                bake += ["--project-sound",str(sound)]
         subprocess.run(bake,check=True)
         if args.mode=="proof":
             print(f"Proof frames and editable scene: {out}")
@@ -173,6 +178,8 @@ def main():
         subprocess.run(command,check=True)
         subprocess.run([ffmpeg,"-v","error","-xerror","-i",str(output),"-map","0:v:0","-map","0:a:0",
                         "-f","null","-"],check=True)
+        if args.review_spec:
+            subprocess.run([sys.executable,str(Path(__file__).with_name("first_pass.py")),str(output),str(args.review_spec),"--out",str(out/"contact-readback.json"),"--ffmpeg",ffmpeg],check=True)
         print(f"Finished film: {output}")
         return 0
     except (OSError,ValueError,subprocess.CalledProcessError) as error:

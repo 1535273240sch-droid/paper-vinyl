@@ -1,4 +1,4 @@
 interface:
-  display_name: "Paper Vinyl · 唱片折纸"
-  short_description: "Design a new paper world from a song’s rhythm"
-  default_prompt: "Use $paper-vinyl to design a fresh paper world from the actual song, then render a low-angle film with the whole turntable in view."
+  display_name: "Paper Vinyl · 唱片微缩世界"
+  short_description: "Render realistic record-top worlds with a visible recurring beat"
+  default_prompt: "用 $paper-vinyl 为这段音乐制作写实的盘上微缩景观，用一个具体动作持续踩拍，以固定整机全景交付成片和可编辑工程。"

@@ -14,6 +14,8 @@ from mathutils.geometry import tessellate_polygon
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from world_timeline import read_timeline
+from craft_surfaces import surface
+from miniature_surfaces import miniature
 
 TAU = math.tau
 RADIANS = math.radians
@@ -29,6 +31,7 @@ FIRST_SECTOR = NEEDLE_ANGLE + SECTOR_ARC*.5 - .0003
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--out", type=Path, required=True)
 parser.add_argument("--world", type=Path, help="Python module with build(stage) returning an update function")
+parser.add_argument("--project-sound", type=Path, help="Aligned soundtrack to pack into the editable project")
 parser.add_argument("--config", type=Path, help="JSON look and timeline configuration")
 parser.add_argument("--mode", choices=("proof","preview","final","build"),default="final")
 parser.add_argument("--engine", choices=("eevee","cycles"),default="eevee")
@@ -45,8 +48,10 @@ scene = bpy.context.scene
 scene.render.fps = FPS
 scene.frame_start = 1
 scene.frame_end = FRAME_END
-scene.render.resolution_x = 1608
-scene.render.resolution_y = 1072
+size = CONFIG.get("resolution", [1920, 1080])
+if not isinstance(size, list) or len(size) != 2 or any(type(n) is not int or not 16 <= n <= 16384 for n in size):
+    raise ValueError("resolution must be [width, height] using integers from 16 to 16384")
+scene.render.resolution_x, scene.render.resolution_y = size
 scene.render.resolution_percentage = 100
 scene.render.engine = "BLENDER_EEVEE" if OPTIONS.engine == "eevee" else "CYCLES"
 if OPTIONS.engine == "eevee":
@@ -77,6 +82,7 @@ paper = collection("02 | Rotating paper scenery")
 lights = collection("03 | Studio")
 stock_case = collection("Stock case and controls", deck)
 stock_arm = collection("Stock arm body, bearing and rest", deck)
+stock_head = collection("Stock pickup shell and cartridge", deck)
 
 
 def add_object(name, data, group, parent=None, loc=(0, 0, 0)):
@@ -408,12 +414,12 @@ collar=cylinder("Counterweight",.180,.269,(-.48,0,.012),arm_gold,group=stock_arm
 collar.rotation_euler.y=math.pi/2
 collar=cylinder("Counterweight rubber collar",.141,.052,(-.326,0,.012),rubber,group=stock_arm,parent=arm_lift,segments=48,bevel=.008)
 collar.rotation_euler.y=math.pi/2
-box("Headshell",(length-.012,0,-.095),(.31,.184,.060),graphite,parent=arm_lift,bevel=.018)
+box("Headshell",(length-.012,0,-.095),(.31,.184,.060),graphite,parent=arm_lift,bevel=.018,group=stock_head)
 for x in (length-.104,length-.004):
     for y in (-.046,.046):
-        cylinder("Headshell brass fastener",.020,.009,(x,y,-.061),machined,parent=arm_lift,segments=18,bevel=.002)
-box("Phono cartridge",(length+.025,0,-.184),(.185,.138,.126),dark,parent=arm_lift,bevel=.012)
-box("Ivory stylus carrier",(length+.022,0,-.273),(.132,.104,.058),cream,parent=arm_lift,bevel=.006)
+        cylinder("Headshell brass fastener",.020,.009,(x,y,-.061),machined,parent=arm_lift,segments=18,bevel=.002,group=stock_head)
+box("Phono cartridge",(length+.025,0,-.184),(.185,.138,.126),dark,parent=arm_lift,bevel=.012,group=stock_head)
+box("Ivory stylus carrier",(length+.022,0,-.273),(.132,.104,.058),cream,parent=arm_lift,bevel=.006,group=stock_head)
 curve("Diamond cantilever",[(length+.039,0,-.294),(length+.014,0,DISC_Z-base_pivot[2]+.040),
                            (length,0,DISC_Z-base_pivot[2]+.0015)],.012,machined,parent=arm_lift)
 tip = cylinder("Needle tip",.012,.025,(length,0,DISC_Z-base_pivot[2]+.0125),dark,parent=arm_lift,segments=12)
@@ -614,7 +620,10 @@ cam=add_object("Paper Vinyl camera",camera,lights)
 scene.camera=cam
 
 stage=SimpleNamespace(
-    scene=scene, config=CONFIG, materials=material, box=box, cylinder=cylinder, curve=curve,
+    scene=scene, config=CONFIG, materials=material,
+    surface=lambda name, kind, tone: surface(material, name, kind, tone),
+    miniature_surface=lambda name, kind, tone: miniature(material, name, kind, tone),
+    box=box, cylinder=cylinder, curve=curve,
     MeshParts=MeshParts, add_object=add_object, card_xy=card_xy, disc_xz=disc_xz,
     little_cylinder=little_cylinder, polar_mesh=polar_mesh, ease=eased, phase=phase_open, unfold=unfold,
     visible=set_hidden, move=key_location, rotate=key_rotation, scale=key_scale,
@@ -630,7 +639,7 @@ if OPTIONS.world:
     world_path=OPTIONS.world.resolve()
     sys.path.insert(0,str(world_path.parent))
     module=runpy.run_path(str(world_path))
-    for hook, original in (("build_case",stock_case), ("build_arm",stock_arm)):
+    for hook, original in (("build_case",stock_case), ("build_arm",stock_arm), ("build_head",stock_head)):
         if hook in module:
             original.hide_render=True
             original.hide_viewport=True
@@ -645,12 +654,13 @@ if OPTIONS.world:
 world=bpy.data.worlds.new("Studio surroundings")
 world.use_nodes=True
 world.node_tree.nodes["Background"].inputs[0].default_value=(*color(CONFIG.get("ambient","486D77")),1)
-world.node_tree.nodes["Background"].inputs[1].default_value=.49
+world.node_tree.nodes["Background"].inputs[1].default_value=CONFIG.get("ambient_strength",.49)
 scene.world=world
-light("Wide paper softbox",(-4.3,-5.5,6.9),(DISC_X,0,.7),1510,"FFE1C6",4.4)
-light("Cool edge above the record",(1.0,3.9,4.9),(DISC_X,.3,.79),1270,
+light("Wide paper softbox",CONFIG.get("key_position",[-4.3,-5.5,6.9]),(DISC_X,0,.7),
+      CONFIG.get("key_power",1510),CONFIG.get("key_light","FFE1C6"),CONFIG.get("key_size",4.4))
+light("Cool edge above the record",(1.0,3.9,4.9),(DISC_X,.3,.79),CONFIG.get("rim_power",1270),
       CONFIG.get("rim_light","8AC9E9"),3.4,1.5)
-light("Warm tabletop bounce",(4.4,-1.6,3.6),(DISC_X,0,.7),380,
+light("Warm tabletop bounce",(4.4,-1.6,3.6),(DISC_X,0,.7),CONFIG.get("fill_power",380),
       CONFIG.get("fill_light","ECB788"),2.8)
 background=tabletop.node_tree
 nodes=background.nodes
@@ -671,8 +681,8 @@ links.new(ramp.outputs[0],next(n for n in nodes if n.type=="BSDF_PRINCIPLED").in
 
 base_camera=CONFIG.get("camera",[1.18,-10.6,6.4])
 target=Vector(CONFIG.get("camera_target",[-1.02,.08,.85]))
-width=float(CONFIG.get("camera_width",9.21))
-locked=CONFIG.get("camera_locked",False)
+width=float(CONFIG.get("camera_width",9.7))
+locked=CONFIG.get("camera_locked",True)
 approach_scale=min(1., LAND_AT/.8)
 for f in range(1,FRAME_END+1):
     t=(f-1)/FPS
@@ -703,15 +713,22 @@ for f in range(1,FRAME_END+1):
     cam.location=(base_camera[0]-.24*move+.24*back,
                   base_camera[1],base_camera[2]-.24*move+.24*back)
     cam.rotation_euler=(target-cam.location).to_track_quat("-Z","Y").to_euler()
-    cam.keyframe_insert(data_path="location",frame=f)
-    cam.keyframe_insert(data_path="rotation_euler",frame=f)
     camera.ortho_scale=width-.27*move+.27*back
-    camera.keyframe_insert(data_path="ortho_scale",frame=f)
+    if not locked:
+        cam.keyframe_insert(data_path="location",frame=f)
+        cam.keyframe_insert(data_path="rotation_euler",frame=f)
+        camera.keyframe_insert(data_path="ortho_scale",frame=f)
 
 scene.timeline_markers.new("Needle lands",frame=round(LAND_AT*FPS)+1)
 if timeline.ending=="lift":
     scene.timeline_markers.new("Needle lifts",frame=round(LIFT_AT*FPS)+1)
 scene.frame_set(round(.68*FRAME_END))
+if OPTIONS.project_sound:
+    editor=scene.sequence_editor or scene.sequence_editor_create()
+    track=editor.strips.new_sound("Film mix",str(OPTIONS.project_sound.resolve()),1,scene.frame_start)
+    track.sound.pack()
+    track.sound.filepath="//"+OPTIONS.project_sound.name
+    scene.render.use_sequencer=False
 bpy.ops.file.pack_all()
 bpy.ops.wm.save_as_mainfile(filepath=str(REVIEW_DIR/"paper-vinyl.blend"))
 if OPTIONS.mode=="proof":
