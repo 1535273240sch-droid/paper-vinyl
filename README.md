@@ -4,6 +4,19 @@
 
 ![写实雪岸与朱伞的转盘全景](skills/paper-vinyl/references/silk-snow-wide.webp)
 
+## 一键安装（买家从这里开始）
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/1535273240sch-droid/paper-vinyl/main/install.sh | bash
+```
+
+脚本会自动找到 `~/.claude/skills`、`~/.codex/skills`、`~/.agents/skills`（可选 `--all` / `--target DIR` / `--project`），把技能完整装入并自检 `python3 / blender / ffmpeg`。
+
+- 离线包：[dist/paper-vinyl-skill-v3.1.0.zip](dist/paper-vinyl-skill-v3.1.0.zip)，解压后把 `paper-vinyl/` 整个文件夹放进上面任一目录。
+- 图文步骤与排错：[INSTALL.md](INSTALL.md)
+- 直接粘给 Agent 的安装/下单话术：[PASTE-PROMPT.md](PASTE-PROMPT.md)
+- 发行页（下载最快）：https://github.com/1535273240sch-droid/paper-vinyl/releases/latest
+
 **解压使用。** 将发行 ZIP 中完整的 `paper-vinyl` 文件夹放入目标项目的 `.agents/skills/`，或放入个人的 `~/.codex/skills/`。保留素材、脚本、字体及许可证的相对目录。在仓库中，等价的安装源为 [skills/paper-vinyl](skills/paper-vinyl/)。在新会话中调用：
 
 > 用 $paper-vinyl 给这段音乐做一支唱片微缩景观，让一个物理动作反复踩拍，直接交付 MP4 和可编辑工程。
