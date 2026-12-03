@@ -6,6 +6,8 @@
 
 ## Three.js 浏览器版
 
+**《精忠报国》山河长卷** 选取屠洪刚演唱的主歌和副歌，剪成 60 秒。[观看成片](docs/jingzhong-baoguo-60.mp4) · [看生长过程对照图](docs/jingzhong-baoguo-growth.jpg) · [下载音轨和歌词时间轴](docs/jingzhong-baoguo-edit.zip)
+
 「山河长卷」支持本地音轨和带时间的歌词。盘面从空盘长出山岭、城楼和旗帜，左侧双行歌词随乐句向下流动并淡出。[试听与导出说明](skills/paper-vinyl/threejs/README.md)
 
 **《瓷上潮生》** 是一首青花瓷主题的原创短歌。黑底唱机上，木槌随乐敲响瓷杯，歌词随人声逐句出现。[观看 60 秒完整版](docs/porcelain-60.mp4) · [观看 40 秒剪辑版](docs/porcelain-40.mp4) · [浏览器试听与导出说明](skills/paper-vinyl/threejs/README.md)

@@ -19,6 +19,8 @@ npm run film -- --scene porcelain --cut 40 --out ./porcelain-40.mp4
 
 ## 山河长卷：逐层生长与左侧滚词
 
+复现《精忠报国》60 秒版时，先解压剪辑包，得到成片音轨 `cut.flac` 和配套的歌词、拍点文件 `timeline.json`。[下载剪辑包](../../../docs/jingzhong-baoguo-edit.zip) · [观看成片](../../../docs/jingzhong-baoguo-60.mp4)
+
 打开 `/?scene=frontier`，或点「制作山河长卷」。依次导入剪好的音频和它的 JSON 时间轴，即可试听，也可以拖动波形检查某一拍。唱针落下后，山体从盘心向外升起，城墙砖层沿山脊接续，鼓架、关楼和旗面分期展开。鼓槌跟随时间轴中的实际起音。唱片旁的歌词最多两行：新句从上方进入，上一句向下退场，间奏恢复留黑。
 
 从技能的 `threejs` 目录渲染自己的带词成片：
