@@ -6,6 +6,8 @@
 
 ## Three.js 浏览器版
 
+**《瓷上潮生》** 是一首青花瓷主题的原创短歌。黑底唱机上，木槌随乐敲响瓷杯，歌词随人声逐句出现。[观看 60 秒完整版](docs/porcelain-60.mp4) · [观看 40 秒剪辑版](docs/porcelain-40.mp4) · [浏览器试听与导出说明](skills/paper-vinyl/threejs/README.md)
+
 [观看六秒带声样片](docs/day-press-three.mp4) · [打开可编辑的 Three.js 工程与导出说明](skills/paper-vinyl/threejs/README.md)
 
 浏览器可以播放《日光榨橙机》、切换机位、拖动时间线，也可以用本地音轨的低音驱动压杆。在仓库根目录运行：

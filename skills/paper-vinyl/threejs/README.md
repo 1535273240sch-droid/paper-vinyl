@@ -2,6 +2,21 @@
 
 在浏览器里播放《日光榨橙机》。六秒原声从本仓库发行包的 `paper-vinyl/assets/day-press/original.wav` 无损转为 FLAC。播放时唱针在 0.50 秒落下，压杆跟随七次低音压在橙子上，2.98 秒的空拍保持抬起。模型、灯光和动作均由 Three.js 实时绘制。
 
+## 青花瓷原创曲《瓷上潮生》
+
+[60 秒完整带声片](../../../docs/porcelain-60.mp4) · [40 秒剪辑版](../../../docs/porcelain-40.mp4)
+
+在播放器点「试听《瓷上潮生》」，或打开本地服务的 `/?scene=porcelain`。用「40 秒版」切换短剪，直接地址为 `/?scene=porcelain&cut=40`。两版均以纯黑为底，唱盘托住青花瓷瓶与瓷杯，木槌随配乐的瓷音敲杯。屏幕下方逐句显示原创歌词。换成本地音轨后，敲击跟随新的录音。
+
+完整版的前奏占五秒，十一句唱词讲一只画着游鱼的杯子从拉坯到盛茶。短版在第 25 秒接入完整版第 45 秒的乐句，保留结尾。两个剪辑都有独立的音轨和同步字幕。可从本目录重新导出：
+
+```sh
+npm run film -- --scene porcelain --cut 60 --out ./porcelain-60.mp4
+npm run film -- --scene porcelain --cut 40 --out ./porcelain-40.mp4
+```
+
+[词、旋律和拍表](songs/porcelain/score.json) · [编曲与合成人声源码](songs/porcelain/compose.py) · [瓷器建模与纹样](src/porcelain.js)。人声用 [Piper 华研普通话模型](https://huggingface.co/rhasspy/piper-voices/tree/main/zh/zh_CN/huayan/medium)合成连贯的普通话乐句，再用 WORLD 按乐谱调整音高与时值。播放器直接读取随附的混音。中文字幕使用 Noto Serif CJK SC 的字形子集，[字体许可](songs/porcelain/FONT-LICENSE.txt)。
+
 ## 试听
 
 需要 Node.js 22.12+（或 Node.js 20.19+ 的 20.x 版本）、npm 和支持 WebGL 2 的浏览器。在本目录运行以下命令，打开终端显示的网址。

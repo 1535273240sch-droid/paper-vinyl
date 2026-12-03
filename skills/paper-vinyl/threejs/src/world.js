@@ -4,6 +4,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { pulse, smooth } from './score.js';
 import { sleeveArt } from './sleeve.js';
+import { buildPorcelain, porcelainSleeve } from './porcelain.js';
 
 const TAU = Math.PI * 2;
 const paint = (color, roughness = .52, metalness = 0) =>
@@ -80,7 +81,7 @@ function leaf(parent, at, length, angle, material) {
   return item;
 }
 
-export function createWorld(canvas, { film = false } = {}) {
+export function createWorld(canvas, { film = false, porcelain = false } = {}) {
   const renderer = new T.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: film });
   renderer.setPixelRatio(film ? 1 : Math.min(devicePixelRatio || 1, 1.8));
   renderer.shadowMap.enabled = true;
@@ -88,38 +89,38 @@ export function createWorld(canvas, { film = false } = {}) {
   renderer.toneMapping = T.ACESFilmicToneMapping;
   renderer.toneMappingExposure = .91;
   const scene = new T.Scene();
-  scene.background = new T.Color(0xc2d1c4);
-  scene.fog = new T.FogExp2(0xc2d1c4, .032);
+  scene.background = new T.Color(porcelain ? 0x000000 : 0xc2d1c4);
+  scene.fog = porcelain ? null : new T.FogExp2(0xc2d1c4, .032);
   const env = new RoomEnvironment();
   const pmrem = new T.PMREMGenerator(renderer);
   scene.environment = pmrem.fromScene(env, .035).texture;
   scene.environmentIntensity = .42;
   env.dispose(); pmrem.dispose();
   const camera = new T.OrthographicCamera(-4, 4, 3, -3, .1, 80);
-  const ink = paint(0x173e36), green = paint(0x206756, .3, .21), dark = paint(0x242c2b);
+  const ink = paint(porcelain ? 0x192f4c : 0x173e36), green = paint(porcelain ? 0x284972 : 0x206756, .3, .21), dark = paint(0x242c2b);
   const cream = paint(0xf0e2c4, .4), silver = paint(0xc8cbc5, .25, .84);
   const brass = paint(0xd2a85d, .27, .64), orange = paint(0xf76d22, .35);
   const wood = paint(0x865839, .65), black = paint(0x12191a, .24, .25);
   const leafGreen = paint(0x39794b), leafLight = paint(0x7d9955);
   leafGreen.side = leafLight.side = T.DoubleSide;
 
-  scene.add(new T.HemisphereLight(0xfff4dc, 0x91a698, .82));
-  const sun = new T.DirectionalLight(0xffe6be, 2.4);
+  scene.add(new T.HemisphereLight(porcelain ? 0xf6f8ff : 0xfff4dc, porcelain ? 0xb4becc : 0x91a698, .82));
+  const sun = new T.DirectionalLight(porcelain ? 0xfff6e9 : 0xffe6be, 2.4);
   sun.position.set(-3.5, 8.5, 4.5);
   sun.castShadow = true;
   Object.assign(sun.shadow.camera, {left:-5.6, right:5.6, top:5.6, bottom:-5.6, near:1, far:20});
-  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.mapSize.setScalar(porcelain ? 1024 : 2048);
   sun.shadow.normalBias = .012;
   sun.shadow.bias = -.00018;
   scene.add(sun);
-  const floor = add(scene, new T.PlaneGeometry(160,160), paint(0xabc0ae, .9), 0, -.02, 0);
+  const floor = add(scene, new T.PlaneGeometry(160,160), porcelain ? new T.MeshBasicMaterial({color:0}) : paint(0xabc0ae, .9), 0, -.02, 0);
   floor.rotation.x = -Math.PI / 2;
 
   // The jacket rests in a shallow oak display rail, behind the deck.
   const jacket = group(scene, -2.72, 1.42, -1.36);
   jacket.rotation.set(-.13, .10, -.045);
   box(jacket, [2.77,2.77,.085], [0,0,0], cream);
-  add(jacket, new T.PlaneGeometry(2.75,2.75), new T.MeshStandardMaterial({ map:texture(sleeveArt()), roughness:.9 }), 0,0,.047);
+  add(jacket, new T.PlaneGeometry(2.75,2.75), new T.MeshStandardMaterial({ map:texture(porcelain ? porcelainSleeve() : sleeveArt()), roughness:.9 }), 0,0,.047);
   box(scene, [2.91,.16,.36], [-2.72,.07,-1.18], wood, .04).rotation.y = .10;
 
   const deck = group(scene, .18, 0, .15);
@@ -141,59 +142,73 @@ export function createWorld(canvas, { film = false } = {}) {
   }
   add(rotor, mergeGeometries(lines), paint(0x34413e,.34,.47),0,.166,0);
   lines.forEach(line => line.dispose());
-  cylinder(rotor,.85,.87,.022,[0,.174,0],orange);
+  cylinder(rotor,.85,.87,.022,[0,.174,0],porcelain ? ink : orange);
   cylinder(rotor,.78,.78,.02,[0,.192,0],cream);
 
-  const press = group(rotor,-.1,.21,0);
-  press.rotation.y = -.23;
-  box(press,[1.24,.11,.76],[.04,.055,0],ink,.05);
-  box(press,[1.20,.12,.72],[.04,.16,0],green,.05);
-  for (const z of [-.18,.18]) {
-    rod(press,[-.41,.20,z],[-.46,1.17,z],.079,green);
-    ball(press,[-.46,1.17,z],[.13,.13,.07],green);
-  }
-  rod(press,[-.46,1.17,-.26],[-.46,1.17,.26],.07,brass);
-  cylinder(press,.34,.21,.17,[.18,.31,0],silver);
-  cylinder(press,.34,.33,.045,[.18,.41,0],cream);
-  const fruit = ball(press,[.18,.43,0],[.267,.20,.267],orange);
-  const lever = group(press,-.46,1.17,0);
-  rod(lever,[-.08,0,0],[.94,.035,0],.060,brass);
-  rod(lever,[.87,.035,0],[1.27,.078,0],.091,orange);
-  ball(lever,[1.27,.078,0],[.09,.09,.09],orange);
-  const piston = group(press,.18,0,0);
-  cylinder(piston,.048,.048,.43,[0,.27,0],silver);
-  cylinder(piston,.13,.28,.18,[0,.09,0],green);
-  cylinder(piston,.285,.285,.035,[0,.005,0],brass);
-
-  const foliage = [];
-  for (const [x,z,dir] of [[-.57,.5,2.3],[-.70,-.36,-2.4],[.24,-.55,-1.0]]) {
-    const branch = group(press,x,.015,z);
-    branch.rotation.y = dir;
-    rod(branch,[0,0,0],[.62,.22,0],.020,wood);
-    for (let i=0;i<4;i++) {
-      const blade = leaf(branch,[.10 + i*.11,.055+i*.045,0],.46-i*.035,(i%2?1:-1)*.62,i%2?leafLight:leafGreen);
-      foliage.push(blade);
+  function buildDayPress() {
+    const press = group(rotor,-.1,.21,0);
+    press.rotation.y = -.23;
+    box(press,[1.24,.11,.76],[.04,.055,0],ink,.05);
+    box(press,[1.20,.12,.72],[.04,.16,0],green,.05);
+    for (const z of [-.18,.18]) {
+      rod(press,[-.41,.20,z],[-.46,1.17,z],.079,green);
+      ball(press,[-.46,1.17,z],[.13,.13,.07],green);
     }
-    ball(branch,[.36,.12,.10],[.13,.13,.13],orange);
-  }
+    rod(press,[-.46,1.17,-.26],[-.46,1.17,.26],.07,brass);
+    cylinder(press,.34,.21,.17,[.18,.31,0],silver);
+    cylinder(press,.34,.33,.045,[.18,.41,0],cream);
+    const fruit = ball(press,[.18,.43,0],[.267,.20,.267],orange);
+    const lever = group(press,-.46,1.17,0);
+    rod(lever,[-.08,0,0],[.94,.035,0],.060,brass);
+    rod(lever,[.87,.035,0],[1.27,.078,0],.091,orange);
+    ball(lever,[1.27,.078,0],[.09,.09,.09],orange);
+    const piston = group(press,.18,0,0);
+    cylinder(piston,.048,.048,.43,[0,.27,0],silver);
+    cylinder(piston,.13,.28,.18,[0,.09,0],green);
+    cylinder(piston,.285,.285,.035,[0,.005,0],brass);
 
-  const crate = group(press,-.87,0,.48);
-  crate.rotation.y = .32;
-  const slat = paint(0xb78347,.73);
-  box(crate,[.61,.04,.43],[0,.025,0],wood);
-  for (const x of [-.28,.28]) box(crate,[.045,.20,.42],[x,.12,0],slat);
-  for (const z of [-.20,.20]) for (const y of [.075,.18])
-    box(crate,[.60,.068,.03],[0,y,z],slat,.009);
-  for (const [x,y,z] of [[-.13,.16,.05],[.09,.15,-.06],[.15,.18,.10],[-.04,.29,0]]) {
-    ball(crate,[x,y,z],[.112,.113,.11],orange);
-    leaf(crate,[x,y+.107,z],.11,x*10,leafGreen);
+    const foliage = [];
+    for (const [x,z,dir] of [[-.57,.5,2.3],[-.70,-.36,-2.4],[.24,-.55,-1.0]]) {
+      const branch = group(press,x,.015,z);
+      branch.rotation.y = dir;
+      rod(branch,[0,0,0],[.62,.22,0],.020,wood);
+      for (let i=0;i<4;i++) {
+        const blade = leaf(branch,[.10 + i*.11,.055+i*.045,0],.46-i*.035,(i%2?1:-1)*.62,i%2?leafLight:leafGreen);
+        foliage.push(blade);
+      }
+      ball(branch,[.36,.12,.10],[.13,.13,.13],orange);
+    }
+
+    const crate = group(press,-.87,0,.48);
+    crate.rotation.y = .32;
+    const slat = paint(0xb78347,.73);
+    box(crate,[.61,.04,.43],[0,.025,0],wood);
+    for (const x of [-.28,.28]) box(crate,[.045,.20,.42],[x,.12,0],slat);
+    for (const z of [-.20,.20]) for (const y of [.075,.18])
+      box(crate,[.60,.068,.03],[0,y,z],slat,.009);
+    for (const [x,y,z] of [[-.13,.16,.05],[.09,.15,-.06],[.15,.18,.10],[-.04,.29,0]]) {
+      ball(crate,[x,y,z],[.112,.113,.11],orange);
+      leaf(crate,[x,y+.107,z],.11,x*10,leafGreen);
+    }
+    const cup = group(press,.55,0,.47);
+    cylinder(cup,.105,.082,.20,[0,.11,0],new T.MeshStandardMaterial({color:0xe4f4e8,transparent:true,opacity:.38,roughness:.14}));
+    cylinder(cup,.091,.078,.116,[0,.075,0],paint(0xf6a634,.30));
+    const lip = add(cup,new T.TorusGeometry(.102,.008,8,40),cream,0,.213,0);
+    lip.rotation.x = Math.PI/2;
+    rod(press,[.28,.33,.09],[.50,.32,.40],.027,silver);
+    return (time,score) => {
+      const hit = pulse(time,score.attacks,.19,.26);
+      const phi = .62*(1-hit);
+      lever.rotation.z = phi;
+      piston.position.y = .614 + .64*Math.tan(phi);
+      fruit.scale.y = .20-.018*hit;
+      const reply = pulse(time,score.replies,.09,.20);
+      foliage.forEach((blade,i) => { blade.rotation.z = .08 + (i%3)*.05 + .37*reply; });
+    };
   }
-  const cup = group(press,.55,0,.47);
-  cylinder(cup,.105,.082,.20,[0,.11,0],new T.MeshStandardMaterial({color:0xe4f4e8,transparent:true,opacity:.38,roughness:.14}));
-  cylinder(cup,.091,.078,.116,[0,.075,0],paint(0xf6a634,.30));
-  const lip = add(cup,new T.TorusGeometry(.102,.008,8,40),cream,0,.213,0);
-  lip.rotation.x = Math.PI/2;
-  rod(press,[.28,.33,.09],[.50,.32,.40],.027,silver);
+  const animate = porcelain
+    ? buildPorcelain(rotor, {group, rod, cylinder, ball, texture, paint})
+    : buildDayPress();
 
   // Tonearm, counterweight, cue bearing and cartridge sit outside the disc's swept volume.
   const pivot = [1.93,.69,-1.08];
@@ -210,7 +225,7 @@ export function createWorld(canvas, { film = false } = {}) {
     cylinder(deck,r,r,.12,[2.12,.775,z],ink);
     box(deck,[.022,.008,r*.78],[2.12,.838,z+.04],cream,.002);
   }
-  const mark = lettering(deck,'D A Y   P R E S S',[1.94,.687,.39],.98,'#243e35');
+  const mark = lettering(deck,porcelain ? 'P O R C E L A I N' : 'D A Y   P R E S S',[1.94,.687,.39],.98,'#243e35');
   mark.rotation.x = -Math.PI/2;
 
   // Fit the actual deck and jacket in camera space, including portrait canvases.
@@ -233,9 +248,9 @@ export function createWorld(canvas, { film = false } = {}) {
   let detail = false, width = 1, height = 1;
   function frameCamera() {
     const aspect = width / height;
-    const span = detail ? Math.max(3.05,4.36/aspect) : Math.max(size.y*1.22,size.x*1.15/aspect);
+    const span = detail ? Math.max(3.05,4.36/aspect) : Math.max(size.y*(porcelain ? 1.43 : 1.22),size.x*1.15/aspect);
     camera.left = -span*aspect/2; camera.right = -camera.left;
-    camera.top = span/2; camera.bottom = -camera.top;
+    camera.top = span*(porcelain ? .442 : .5); camera.bottom = camera.top-span;
     const focus = detail ? new T.Vector3(-.20,1.30,.14) : center;
     camera.position.copy(focus).add(direction);
     camera.lookAt(focus);
@@ -247,15 +262,9 @@ export function createWorld(canvas, { film = false } = {}) {
     frameCamera();
   }
   function draw(time, score) {
-    rotor.rotation.y = -Math.max(0,time-score.land)*.21;
+    rotor.rotation.y = -Math.max(0,time-score.land)*(porcelain ? TAU/20 : .21);
     arm.rotation.x = -.16*(1-smooth((time-score.land+.26)/.26));
-    const hit = pulse(time,score.attacks,.19,.26);
-    const phi = .62*(1-hit);
-    lever.rotation.z = phi;
-    piston.position.y = .614 + .64*Math.tan(phi);
-    fruit.scale.y = .20-.018*hit;
-    const reply = pulse(time,score.replies,.09,.20);
-    foliage.forEach((blade,i) => { blade.rotation.z = .08 + (i%3)*.05 + .37*reply; });
+    animate(time, score, rotor.rotation.y);
     renderer.render(scene,camera);
   }
   return { resize, draw, setDetail(value) { detail = value; frameCamera(); } };

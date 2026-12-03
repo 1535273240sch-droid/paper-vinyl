@@ -9,16 +9,21 @@ import { parseArgs } from 'node:util';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const {values} = parseArgs({options:{
-  out:{type:'string', default:'day-press.mp4'}, audio:{type:'string'}, cues:{type:'string'},
+  out:{type:'string'}, scene:{type:'string',default:'day-press'}, cut:{type:'string'}, audio:{type:'string'}, cues:{type:'string'},
   chromium:{type:'string'}, width:{type:'string',default:'1280'},height:{type:'string',default:'720'},
   fps:{type:'string',default:'24'}
 }});
 const width = Number(values.width), height = Number(values.height), fps = Number(values.fps);
 if (![width,height].every(n => Number.isInteger(n) && n >= 16 && n <= 4096 && n%2 === 0) ||
     !Number.isInteger(fps) || fps < 1 || fps > 120) throw Error('Use even dimensions 16–4096 and fps 1–120.');
-const out = resolve(values.out);
+if (!['day-press','porcelain'].includes(values.scene)) throw Error('Unknown scene.');
+if (values.cut && (values.scene !== 'porcelain' || !['40','60'].includes(values.cut) || values.audio))
+  throw Error('--cut selects the built-in porcelain 40 or 60 second recording.');
+const cut = values.cut || '60';
+const base = values.scene === 'porcelain' ? 'porcelain-'+cut : 'day-press';
+const out = resolve(values.out || base+'.mp4');
 if (existsSync(out)) throw Error('Output already exists: ' + out);
-const dist = join(root,'dist'), audio = values.audio ? resolve(values.audio) : join(dist,'day-press.flac');
+const dist = join(root,'dist'), audio = values.audio ? resolve(values.audio) : join(dist,base+(values.scene === 'porcelain' ? '.ogg' : '.flac'));
 await stat(audio);
 const cues = values.cues ? JSON.parse(await readFile(values.cues,'utf8')) : null;
 if (cues && (!Number.isFinite(cues.land) || cues.land < 0 ||
@@ -35,7 +40,7 @@ try {
   browser = await chromium.launch({executablePath,headless:true,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
   const page = await browser.newPage({viewport:{width,height}});
   page.on('pageerror',e => console.error(e.message));
-  const types = {'.html':'text/html','.js':'text/javascript','.css':'text/css','.flac':'audio/flac','.wav':'audio/wav','.ttf':'font/ttf'};
+  const types = {'.html':'text/html','.js':'text/javascript','.css':'text/css','.flac':'audio/flac','.ogg':'audio/ogg','.wav':'audio/wav','.ttf':'font/ttf','.otf':'font/otf'};
   // Serve only local build assets to this isolated page. Rendering uses no HTTP server.
   await page.route('**/*',async route => {
     const u = new URL(route.request().url());
@@ -46,7 +51,7 @@ try {
     try { await route.fulfill({body:await readFile(file),contentType:types[extname(file)] || 'application/octet-stream'}); }
     catch { await route.fulfill({status:404,body:'Missing asset'}); }
   });
-  await page.goto('http://paper-vinyl.localhost/?film');
+  await page.goto('http://paper-vinyl.localhost/?film&scene='+values.scene+'&cut='+cut);
   await page.waitForFunction(() => Boolean(window.paperFilm));
   const duration = await page.evaluate(args => window.paperFilm.prepare(...args),[Boolean(values.audio),cues,width,height]);
   const frames = Math.ceil(duration*fps - 1e-6);

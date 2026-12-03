@@ -26,3 +26,21 @@ h1{font:clamp(4.7rem,7.6vw,7.4rem)/.84 DMSerif,Georgia,serif;letter-spacing:-.06
 #message{margin:10px 0 0;color:var(--accent);font-size:.9rem}#message:empty{display:none}footer{margin-top:17px;padding:16px 0 22px;border-top:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;color:var(--muted)}footer>span{font:1.05rem DMSerif,Georgia,serif}
 @media(max-width:780px){header{height:70px}.gallery{grid-template-columns:minmax(0,1fr) 180px;gap:20px}.stage{min-height:340px}.brand-cn{display:none}h1{font-size:4.4rem}.notes dl{margin-top:17px}.transport{padding:14px}.tools{padding-left:8px}}
 @media(max-width:620px){header,main,footer{width:92%}header{gap:8px}.brand{font-size:1.8rem}.record-icon{width:29px;height:29px}.outline{padding:.4rem .68rem}main{padding-top:18px}.gallery{display:flex;flex-direction:column;gap:17px}.stage{width:100%;min-height:0;aspect-ratio:1.25}.views,.state{left:12px}.views{top:12px}.state{bottom:9px}.notes{align-self:stretch;display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:12px;align-items:center}.release-id{grid-column:1;font-size:.75rem;gap:7px}.orange-line{width:18px;height:3px}h1{grid-column:1;font-size:3rem;line-height:1;margin:6px 0 3px}h1 br{display:none}h1 br:after{content:' '}#subtitle{font-size:1rem}.notes dl{grid-column:2;grid-row:1/4;margin:0}.notes dl div{gap:16px;padding:3px 0}.note-actions{grid-column:1/-1;margin-top:8px}.transport{gap:10px;margin-top:17px;padding:12px 10px}.play{width:42px;height:42px}.tools{gap:0;padding-left:4px}.tools button{width:32px;height:38px}footer{margin-top:4px}}
+@font-face {
+  font-family: PorcelainLyrics;
+  src: url('../songs/porcelain/lyric-serif.otf') format('opentype');
+  font-display: swap;
+}
+.stage.porcelain { background: #000; border-color: #26272a; }
+.porcelain .state { color: #f1eee7; top: 22px; left: auto; right: 16px; bottom: auto; }
+.porcelain .state::before { background: #8ba7cc; }
+.lyric {
+  position: absolute;
+  inset: auto 3% 4.3%;
+  color: #f5f3ed;
+  text-align: center;
+  font: clamp(16px,2.1vw,32px)/1.25 PorcelainLyrics,"Noto Serif CJK SC","Songti SC",serif;
+  pointer-events: none;
+}
+#switch-release { display: inline-block; margin-top: 12px; font-size: .875rem; text-underline-offset: 4px; }
+@media(max-width:620px) { #switch-release {grid-column: 1/-1;} }

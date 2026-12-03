@@ -1,42 +1,69 @@
 import './style.css';
 import { createWorld } from './world.js';
-import { demo, detectAttacks, waveform } from './score.js';
+import { detectAttacks, waveform } from './score.js';
+import { lyricAt } from './porcelain.js';
+import { releaseFor } from './release.js';
 
 const $ = id => document.getElementById(id);
-const releaseURL = new URL('day-press.flac', document.baseURI).href;
+const params = new URLSearchParams(location.search);
+const release = releaseFor(params);
+const releaseURL = new URL(release.audio, document.baseURI).href;
 async function decode(bytes) {
   return new OfflineAudioContext(1, 1, 48000).decodeAudioData(bytes);
 }
 
-if (new URLSearchParams(location.search).has('film')) {
-  const canvas = $('scene');
-  const world = createWorld(canvas, {film:true});
-  window.paperFilm = {
-    async prepare(custom, cues, width, height) {
-      const res = await fetch(custom ? './sound.wav' : releaseURL);
-      if (!res.ok) throw new Error('无法读取音轨');
-      const buffer = await decode(await res.arrayBuffer());
-      const score = cues ?? (custom ? detectAttacks(buffer) : demo);
-      world.resize(width, height);
-      this.score = score;
-      return buffer.duration;
-    },
-    frame(time) {
-      world.draw(time, this.score);
-      return canvas.toDataURL('image/jpeg', .96).split(',')[1];
-    }
-  };
-} else {
-  initPlayer();
+async function start() {
+  if (release.porcelain) {
+    try { await document.fonts.load('24px PorcelainLyrics', release.name); }
+    catch (error) { console.warn('使用系统中文字体',error); }
+  }
+  if (params.has('film')) {
+    const canvas = $('scene');
+    const world = createWorld(canvas, {film:true, porcelain:release.porcelain});
+    window.paperFilm = {
+      async prepare(custom, cues, width, height) {
+        const res = await fetch(custom ? './sound.wav' : releaseURL);
+        if (!res.ok) throw new Error('无法读取音轨');
+        const buffer = await decode(await res.arrayBuffer());
+        const score = cues ?? (custom ? detectAttacks(buffer) : release.score);
+        world.resize(width, height);
+        this.score = score;
+        this.lines = custom ? [] : (release.score.lines || []);
+        if (this.lines.length) {
+          this.composite = document.createElement('canvas');
+          this.composite.width = width;
+          this.composite.height = height;
+          this.pen = this.composite.getContext('2d', {alpha:false});
+          this.pen.textAlign = 'center';
+          this.pen.textBaseline = 'middle';
+          this.pen.font = Math.round(height*.047)+'px PorcelainLyrics,"Noto Serif CJK SC","Songti SC",serif';
+          this.pen.fillStyle = '#f5f3ed';
+        }
+        return buffer.duration;
+      },
+      frame(time) {
+        world.draw(time, this.score);
+        const out = this.composite || canvas;
+        if (this.composite) {
+          this.pen.drawImage(canvas, 0, 0);
+          this.pen.fillText(lyricAt(this.lines,time),out.width/2,out.height*.921,out.width*.86);
+        }
+        return out.toDataURL('image/jpeg', .96).split(',')[1];
+      }
+    };
+  } else {
+    initPlayer();
+  }
 }
+start();
 
 function initPlayer() {
   const audio = $('audio'), stage = document.querySelector('.stage');
   const play = $('play'), seek = $('seek'), wave = $('waveform');
   const message = $('message'), file = $('file');
-  let world, score = demo, bars = [], duration = 0, ticket = 0, objectURL;
+  let world, score = release.score, bars = [], duration = 0, ticket = 0, objectURL;
   let frame = 0, lastTime = -1, needsPaint = true;
-  try { world = createWorld($('scene')); }
+  try { world = createWorld($('scene'), {porcelain:release.porcelain}); }
   catch (error) { $('render-error').hidden = false; console.warn(error); }
 
   const clock = t => Math.floor(t/60) + ':' + String(Math.floor(t % 60)).padStart(2,'0');
@@ -58,6 +85,7 @@ function initPlayer() {
     const time = audio.currentTime || 0;
     if (needsPaint || time !== lastTime) {
       world?.draw(time, score);
+      $('lyric').textContent = lyricAt(score.lines || [], time);
       paintWave(duration ? Math.min(1,time/duration) : 0);
       $('current').textContent = clock(time);
       seek.value = time;
@@ -128,7 +156,7 @@ function initPlayer() {
       });
       const buffer = await decode(await blob.arrayBuffer());
       if (version !== ticket) return;
-      const nextScore = track ? detectAttacks(buffer) : demo;
+      const nextScore = track ? detectAttacks(buffer) : release.score;
       const nextBars = waveform(buffer);
       audio.pause();
       const oldURL = objectURL;
@@ -140,15 +168,17 @@ function initPlayer() {
       seek.max = duration; seek.value = 0;
       $('duration').textContent = clock(duration);
       $('hits').textContent = score.attacks.length + ' 次';
+      $('cue-label').textContent = release.porcelain && !track ? '瓷音拍点' : '低音拍点';
       $('restore').hidden = !track;
       $('sample').hidden = Boolean(track);
       const title = $('track-name');
-      title.classList.toggle('custom',Boolean(track));
+      title.classList.toggle('custom',Boolean(track) || release.porcelain);
       if (track) title.textContent = track.name.replace(/\.[^.]+$/,'') || track.name;
+      else if (release.porcelain) title.textContent = release.name;
       else title.replaceChildren('Day ',document.createElement('br'),'Press',Object.assign(document.createElement('span'),{textContent:'.'}));
-      $('side').textContent = track ? 'LOCAL TRACK' : 'SIDE A';
-      $('subtitle').textContent = track ? '本地音轨' : '日光榨橙机';
-      $('credit').textContent = track ? '本地文件' : 'The Citrus Works';
+      $('side').textContent = track ? 'LOCAL TRACK' : release.side;
+      $('subtitle').textContent = track ? '本地音轨' : release.subtitle;
+      $('credit').textContent = track ? '本地文件' : release.credit;
       message.textContent = track && !score.attacks.length ? '这段音频未检测到明显的低音起音。' : '';
       transport();
     } catch (error) {
@@ -156,6 +186,20 @@ function initPlayer() {
       message.textContent = track ? '浏览器无法解码这份音频，请试试 WAV 或 MP3。' : '示例音轨加载失败，请刷新或导入本地音频。';
       console.warn(error);
     }
+  }
+  $('sample').href = 'https://github.com/1535273240sch-droid/paper-vinyl/blob/main/docs/' + release.movie;
+  $('action').textContent = release.action;
+  document.title = 'Paper Vinyl · '+release.name;
+  if (release.porcelain) {
+    stage.classList.add('porcelain');
+    $('scene').setAttribute('aria-label','唱片上的青花瓷瓶、瓷杯和随乐敲击的木槌');
+    $('track-name').lang='zh-CN';
+    $('switch-release').href = '?scene=day-press';
+    $('switch-release').textContent = '试听《日光榨橙机》';
+    const other = release.cut === 40 ? 60 : 40;
+    $('other-cut').href = '?scene=porcelain&cut='+other;
+    $('other-cut').textContent = other+' 秒版';
+    $('other-cut').hidden = false;
   }
   load(null);
 }
