@@ -31,5 +31,5 @@ metadata:
 
 - 研究传统纸艺版本时可打开[《夜樱双鹤》全景拆解](references/yozakura.md)。同机位实帧、可编辑的无声灯光样板和实际拍位解释每个选择为什么有效。
 - 造型拿不准时看[同一把琴的两种外壳](references/first-cut.md)。节拍过密时看[鼓槌的回程](references/attack-and-rebound.md)与[稀疏落露](references/dewfall.md)。飞行生硬时看[路径与尾迹](references/flight-and-trails.md)。多声部或段落转折可看[连续灯光接力](references/flow-and-pulse.md)与[列车停车和放行](references/phrase-choreography.md)。
-- 新录音在 Blender 路线从 `scripts/render.py --world` 制作。已有 Three.js 工程也可在最终渲染器逐帧排练和导出，通用成片检查使用相同的首轮流程。明确要复现《街角开舞》或《控制室》时，分别使用 `sidewalk`、`control-room` 预设。[运行命令与依赖](references/production.md)
+- 新录音在 Blender 路线从 `scripts/render.py --world` 制作。用户选择 Three.js 时，从[浏览器工程与 MP4 导出](threejs/README.md)进入；用同一套场景在浏览器试听并逐帧导出，通用成片检查使用相同的首轮流程。明确要复现《街角开舞》或《控制室》时，分别使用 `sidewalk`、`control-room` 预设。[运行命令与依赖](references/production.md)
 - 换一首原声试做时，可运行[《日光榨橙机》](references/day-press.md)。同一机位和节奏判断，在白昼吧台变成压杆触底、叶尖回弹。

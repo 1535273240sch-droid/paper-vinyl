@@ -1,2 +1,4 @@
 * text=auto eol=lf
 *.jpg binary
+*.flac binary
+*.mp4 binary

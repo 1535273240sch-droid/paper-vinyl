@@ -111,7 +111,8 @@ say ""
 say "依赖自检:"
 chk() { if command -v "$1" >/dev/null 2>&1; then say "  ✔ $1 $(command -v "$1")"; else say "  ○ 未找到 $1 — $2"; fi; }
 chk python3 "需要 3.10+，脚本入口"
-chk blender "渲染必需（5.3 已验证），或用 --blender 指定路径"
+chk blender "用于 Blender 路线（5.3 已验证），或用 --blender 指定路径"
+chk node    "用于 Three.js 路线（建议 22.12+）"
 chk ffmpeg  "成片封装/带声导出必需"
 python3 - <<'PY' 2>/dev/null || true
 import sys

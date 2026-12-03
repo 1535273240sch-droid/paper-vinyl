@@ -4,6 +4,20 @@
 
 ![写实雪岸与朱伞的转盘全景](skills/paper-vinyl/references/silk-snow-wide.webp)
 
+## Three.js 浏览器版
+
+[观看六秒带声样片](docs/day-press-three.mp4) · [打开可编辑的 Three.js 工程与导出说明](skills/paper-vinyl/threejs/README.md)
+
+浏览器可以播放《日光榨橙机》、切换机位、拖动时间线，也可以用本地音轨的低音驱动压杆。在仓库根目录运行：
+
+```sh
+cd skills/paper-vinyl/threejs
+npm ci
+npm run dev
+```
+
+需要 Node.js 22.12+ 和支持 WebGL 2 的浏览器。带声 MP4 可用 Chromium 和 FFmpeg 逐帧导出。Three.js 工程随当前仓库和下方在线安装器提供。
+
 ## 一键安装（买家从这里开始）
 
 ```bash
