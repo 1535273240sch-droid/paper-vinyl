@@ -4,6 +4,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { pulse, smooth } from './score.js';
 import { sleeveArt } from './sleeve.js';
+import { buildFrontier, passSleeve } from './frontier.js';
 import { buildPorcelain, porcelainSleeve } from './porcelain.js';
 
 const TAU = Math.PI * 2;
@@ -81,30 +82,31 @@ function leaf(parent, at, length, angle, material) {
   return item;
 }
 
-export function createWorld(canvas, { film = false, porcelain = false } = {}) {
+export function createWorld(canvas, { film = false, porcelain = false, frontier = false, credits = {} } = {}) {
   const renderer = new T.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: film });
   renderer.setPixelRatio(film ? 1 : Math.min(devicePixelRatio || 1, 1.8));
-  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.enabled = !frontier;
   renderer.shadowMap.type = T.PCFSoftShadowMap;
   renderer.toneMapping = T.ACESFilmicToneMapping;
   renderer.toneMappingExposure = .91;
+  const darkStudio = porcelain || frontier;
   const scene = new T.Scene();
-  scene.background = new T.Color(porcelain ? 0x000000 : 0xc2d1c4);
-  scene.fog = porcelain ? null : new T.FogExp2(0xc2d1c4, .032);
+  scene.background = new T.Color(darkStudio ? 0x000000 : 0xc2d1c4);
+  scene.fog = darkStudio ? null : new T.FogExp2(0xc2d1c4, .032);
   const env = new RoomEnvironment();
   const pmrem = new T.PMREMGenerator(renderer);
   scene.environment = pmrem.fromScene(env, .035).texture;
   scene.environmentIntensity = .42;
   env.dispose(); pmrem.dispose();
   const camera = new T.OrthographicCamera(-4, 4, 3, -3, .1, 80);
-  const ink = paint(porcelain ? 0x192f4c : 0x173e36), green = paint(porcelain ? 0x284972 : 0x206756, .3, .21), dark = paint(0x242c2b);
-  const cream = paint(0xf0e2c4, .4), silver = paint(0xc8cbc5, .25, .84);
+  const ink = paint(frontier ? 0x33231f : porcelain ? 0x192f4c : 0x173e36), green = paint(frontier ? 0x813a27 : porcelain ? 0x284972 : 0x206756, .3, .21), dark = paint(0x242c2b);
+  const cream = paint(frontier ? 0xc9b89e : 0xf0e2c4, .4), silver = paint(0xc8cbc5, .25, .84);
   const brass = paint(0xd2a85d, .27, .64), orange = paint(0xf76d22, .35);
   const wood = paint(0x865839, .65), black = paint(0x12191a, .24, .25);
   const leafGreen = paint(0x39794b), leafLight = paint(0x7d9955);
   leafGreen.side = leafLight.side = T.DoubleSide;
 
-  scene.add(new T.HemisphereLight(porcelain ? 0xf6f8ff : 0xfff4dc, porcelain ? 0xb4becc : 0x91a698, .82));
+  scene.add(new T.HemisphereLight(porcelain ? 0xf6f8ff : 0xfff4dc, darkStudio ? 0xb4becc : 0x91a698, .82));
   const sun = new T.DirectionalLight(porcelain ? 0xfff6e9 : 0xffe6be, 2.4);
   sun.position.set(-3.5, 8.5, 4.5);
   sun.castShadow = true;
@@ -113,14 +115,16 @@ export function createWorld(canvas, { film = false, porcelain = false } = {}) {
   sun.shadow.normalBias = .012;
   sun.shadow.bias = -.00018;
   scene.add(sun);
-  const floor = add(scene, new T.PlaneGeometry(160,160), porcelain ? new T.MeshBasicMaterial({color:0}) : paint(0xabc0ae, .9), 0, -.02, 0);
+  const floor = add(scene, new T.PlaneGeometry(160,160), darkStudio ? new T.MeshBasicMaterial({color:0}) : paint(0xabc0ae, .9), 0, -.02, 0);
   floor.rotation.x = -Math.PI / 2;
 
   // The jacket rests in a shallow oak display rail, behind the deck.
   const jacket = group(scene, -2.72, 1.42, -1.36);
   jacket.rotation.set(-.13, .10, -.045);
   box(jacket, [2.77,2.77,.085], [0,0,0], cream);
-  add(jacket, new T.PlaneGeometry(2.75,2.75), new T.MeshStandardMaterial({ map:texture(porcelain ? porcelainSleeve() : sleeveArt()), roughness:.9 }), 0,0,.047);
+  const cover = frontier ? passSleeve(credits.title, credits.artist) : porcelain ? porcelainSleeve() : sleeveArt();
+  const jacketInk = new T.MeshStandardMaterial({map:texture(cover), roughness:.9});
+  add(jacket, new T.PlaneGeometry(2.75,2.75), jacketInk, 0,0,.047);
   box(scene, [2.91,.16,.36], [-2.72,.07,-1.18], wood, .04).rotation.y = .10;
 
   const deck = group(scene, .18, 0, .15);
@@ -142,7 +146,7 @@ export function createWorld(canvas, { film = false, porcelain = false } = {}) {
   }
   add(rotor, mergeGeometries(lines), paint(0x34413e,.34,.47),0,.166,0);
   lines.forEach(line => line.dispose());
-  cylinder(rotor,.85,.87,.022,[0,.174,0],porcelain ? ink : orange);
+  cylinder(rotor,.85,.87,.022,[0,.174,0],darkStudio ? ink : orange);
   cylinder(rotor,.78,.78,.02,[0,.192,0],cream);
 
   function buildDayPress() {
@@ -206,7 +210,9 @@ export function createWorld(canvas, { film = false, porcelain = false } = {}) {
       foliage.forEach((blade,i) => { blade.rotation.z = .08 + (i%3)*.05 + .37*reply; });
     };
   }
-  const animate = porcelain
+  const animate = frontier
+    ? buildFrontier(rotor, {group, rod, cylinder, ball, paint})
+    : porcelain
     ? buildPorcelain(rotor, {group, rod, cylinder, ball, texture, paint})
     : buildDayPress();
 
@@ -225,7 +231,7 @@ export function createWorld(canvas, { film = false, porcelain = false } = {}) {
     cylinder(deck,r,r,.12,[2.12,.775,z],ink);
     box(deck,[.022,.008,r*.78],[2.12,.838,z+.04],cream,.002);
   }
-  const mark = lettering(deck,porcelain ? 'P O R C E L A I N' : 'D A Y   P R E S S',[1.94,.687,.39],.98,'#243e35');
+  const mark = lettering(deck,frontier ? 'M O U N T A I N   P A S S' : porcelain ? 'P O R C E L A I N' : 'D A Y   P R E S S',[1.94,.687,.39],.98,'#243e35');
   mark.rotation.x = -Math.PI/2;
 
   // Fit the actual deck and jacket in camera space, including portrait canvases.
@@ -247,8 +253,10 @@ export function createWorld(canvas, { film = false, porcelain = false } = {}) {
   const size = bounds.getSize(new T.Vector3());
   let detail = false, width = 1, height = 1;
   function frameCamera() {
-    const aspect = width / height;
-    const span = detail ? Math.max(3.05,4.36/aspect) : Math.max(size.y*(porcelain ? 1.43 : 1.22),size.x*1.15/aspect);
+    const reserved = frontier ? Math.round(width*.355) : 0;
+    const aspect = (width-reserved) / height;
+    renderer.setViewport(reserved,0,width-reserved,height);
+    const span = detail ? Math.max(3.05,4.36/aspect) : Math.max(size.y*(porcelain ? 1.43 : 1.22),size.x*(frontier ? 1.055 : 1.15)/aspect);
     camera.left = -span*aspect/2; camera.right = -camera.left;
     camera.top = span*(porcelain ? .442 : .5); camera.bottom = camera.top-span;
     const focus = detail ? new T.Vector3(-.20,1.30,.14) : center;
@@ -267,5 +275,12 @@ export function createWorld(canvas, { film = false, porcelain = false } = {}) {
     animate(time, score, rotor.rotation.y);
     renderer.render(scene,camera);
   }
-  return { resize, draw, setDetail(value) { detail = value; frameCamera(); } };
+  return {
+    resize, draw, setDetail(value) { detail=value; frameCamera(); },
+    setCredits(title,artist) {
+      if (!frontier) return;
+      const old=jacketInk.map;
+      jacketInk.map=texture(passSleeve(title,artist)); old.dispose();
+    }
+  };
 }

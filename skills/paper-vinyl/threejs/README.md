@@ -17,6 +17,32 @@ npm run film -- --scene porcelain --cut 40 --out ./porcelain-40.mp4
 
 [词、旋律和拍表](songs/porcelain/score.json) · [编曲与合成人声源码](songs/porcelain/compose.py) · [瓷器建模与纹样](src/porcelain.js)。人声用 [Piper 华研普通话模型](https://huggingface.co/rhasspy/piper-voices/tree/main/zh/zh_CN/huayan/medium)合成连贯的普通话乐句，再用 WORLD 按乐谱调整音高与时值。播放器直接读取随附的混音。中文字幕使用 Noto Serif CJK SC 的字形子集，[字体许可](songs/porcelain/FONT-LICENSE.txt)。
 
+## 山河长卷：逐层生长与左侧滚词
+
+打开 `/?scene=frontier`，或点「制作山河长卷」。依次导入剪好的音频和它的 JSON 时间轴，即可试听，也可以拖动波形检查某一拍。唱针落下后，山体从盘心向外升起，城墙砖层沿山脊接续，鼓架、关楼和旗面分期展开。鼓槌跟随时间轴中的实际起音。唱片旁的歌词最多两行：新句从上方进入，上一句向下退场，间奏恢复留黑。
+
+从技能的 `threejs` 目录渲染自己的带词成片：
+
+```sh
+npm run film -- --scene frontier --audio ./cut.flac --cues ./timeline.json --out ./mountain-pass.mp4
+```
+
+时间均从剪辑的第零秒开始计算。`lines` 按开唱时间升序排列，`end` 记录收音，以便长间奏和结尾清空歌词。以下是格式示例。
+
+```json
+{
+  "title": "山河长卷",
+  "artist": "本地录音",
+  "land": 0.6,
+  "attacks": [1.0, 1.65, 2.3],
+  "replies": [],
+  "lines": [
+    {"start": 1.0, "end": 3.0, "text": "山起"},
+    {"start": 3.2, "end": 6.0, "text": "城开"}
+  ]
+}
+```
+
 ## 试听
 
 需要 Node.js 22.12+（或 Node.js 20.19+ 的 20.x 版本）、npm 和支持 WebGL 2 的浏览器。在本目录运行以下命令，打开终端显示的网址。

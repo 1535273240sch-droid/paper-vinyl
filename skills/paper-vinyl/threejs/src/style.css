@@ -44,3 +44,11 @@ h1{font:clamp(4.7rem,7.6vw,7.4rem)/.84 DMSerif,Georgia,serif;letter-spacing:-.06
 }
 #switch-release { display: inline-block; margin-top: 12px; font-size: .875rem; text-underline-offset: 4px; }
 @media(max-width:620px) { #switch-release {grid-column: 1/-1;} }
+
+.stage.frontier { background: #000; border-color: #282323; }
+.frontier .state { color: #edd7bd; top: 22px; left: auto; right: 15px; bottom: auto; }
+#flow { pointer-events: none; }
+#frontier-link, #cue-import { display: inline-block; margin: 12px 0 0 8px; font-size: .875rem; text-decoration: underline; text-underline-offset: 4px; }
+#cue-import { margin: 0; position: relative; cursor: pointer; }
+#cue-import input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
+#cue-import:focus-within { outline: 2px solid var(--accent); }

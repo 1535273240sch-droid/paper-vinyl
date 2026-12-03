@@ -3,11 +3,12 @@ import { createWorld } from './world.js';
 import { detectAttacks, waveform } from './score.js';
 import { lyricAt } from './porcelain.js';
 import { releaseFor } from './release.js';
+import { drawFlowLyrics, validCueSheet } from './flow-lyrics.js';
 
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 const release = releaseFor(params);
-const releaseURL = new URL(release.audio, document.baseURI).href;
+const releaseURL = release.audio && new URL(release.audio, document.baseURI).href;
 async function decode(bytes) {
   return new OfflineAudioContext(1, 1, 48000).decodeAudioData(bytes);
 }
@@ -19,16 +20,17 @@ async function start() {
   }
   if (params.has('film')) {
     const canvas = $('scene');
-    const world = createWorld(canvas, {film:true, porcelain:release.porcelain});
+    let world;
     window.paperFilm = {
       async prepare(custom, cues, width, height) {
+        world = createWorld(canvas,{film:true, porcelain:release.porcelain, frontier:release.frontier, credits:cues || {}});
         const res = await fetch(custom ? './sound.wav' : releaseURL);
         if (!res.ok) throw new Error('无法读取音轨');
         const buffer = await decode(await res.arrayBuffer());
         const score = cues ?? (custom ? detectAttacks(buffer) : release.score);
         world.resize(width, height);
         this.score = score;
-        this.lines = custom ? [] : (release.score.lines || []);
+        this.lines = score.lines ?? (custom ? [] : release.score.lines || []);
         if (this.lines.length) {
           this.composite = document.createElement('canvas');
           this.composite.width = width;
@@ -46,7 +48,8 @@ async function start() {
         const out = this.composite || canvas;
         if (this.composite) {
           this.pen.drawImage(canvas, 0, 0);
-          this.pen.fillText(lyricAt(this.lines,time),out.width/2,out.height*.921,out.width*.86);
+          if (release.frontier) drawFlowLyrics(this.pen,out.width,out.height,this.lines,time);
+          else this.pen.fillText(lyricAt(this.lines,time),out.width/2,out.height*.921,out.width*.86);
         }
         return out.toDataURL('image/jpeg', .96).split(',')[1];
       }
@@ -62,8 +65,10 @@ function initPlayer() {
   const play = $('play'), seek = $('seek'), wave = $('waveform');
   const message = $('message'), file = $('file');
   let world, score = release.score, bars = [], duration = 0, ticket = 0, objectURL;
+  const flow=$('flow'), flowPen=release.frontier && flow.getContext('2d');
+  let importedCues=null, loadedTrackKey=null;
   let frame = 0, lastTime = -1, needsPaint = true;
-  try { world = createWorld($('scene'), {porcelain:release.porcelain}); }
+  try { world = createWorld($('scene'), {porcelain:release.porcelain, frontier:release.frontier}); }
   catch (error) { $('render-error').hidden = false; console.warn(error); }
 
   const clock = t => Math.floor(t/60) + ':' + String(Math.floor(t % 60)).padStart(2,'0');
@@ -85,7 +90,10 @@ function initPlayer() {
     const time = audio.currentTime || 0;
     if (needsPaint || time !== lastTime) {
       world?.draw(time, score);
-      $('lyric').textContent = lyricAt(score.lines || [], time);
+      if (flowPen) {
+        flowPen.clearRect(0,0,flow.width,flow.height);
+        drawFlowLyrics(flowPen,flow.width,flow.height,score.lines || [],time);
+      } else $('lyric').textContent = lyricAt(score.lines || [], time);
       paintWave(duration ? Math.min(1,time/duration) : 0);
       $('current').textContent = clock(time);
       seek.value = time;
@@ -101,6 +109,7 @@ function initPlayer() {
   new ResizeObserver(() => {
     world?.resize(stage.clientWidth,stage.clientHeight);
     const dpr = Math.min(devicePixelRatio || 1,2);
+    if (flowPen) { flow.width=Math.round(stage.clientWidth*dpr); flow.height=Math.round(stage.clientHeight*dpr); }
     wave.width = Math.max(1, Math.round(wave.clientWidth*dpr));
     wave.height = Math.max(1, Math.round(wave.clientHeight*dpr));
     refresh();
@@ -145,6 +154,23 @@ function initPlayer() {
     if (file.files[0]) load(file.files[0]);
     file.value = '';
   };
+  $('cues-file').onchange = async event => {
+    const input=event.target;
+    if (!input.files[0]) return;
+    try {
+      const cues=JSON.parse(await input.files[0].text());
+      if (!validCueSheet(cues) || !Array.isArray(cues.lines))
+        throw Error('时间轴格式有误');
+      importedCues=cues; score=cues;
+      world?.setCredits(cues.title,cues.artist);
+      $('track-name').textContent=cues.title || release.name;
+      $('credit').textContent=cues.artist || release.credit;
+      $('hits').textContent=cues.attacks.length+' 次';
+      message.textContent='时间轴已载入';
+      refresh();
+    } catch { message.textContent='未能读取时间轴，请选择含拍点和歌词的 JSON 文件。'; }
+    input.value='';
+  };
   $('restore').onclick = () => load(null);
   async function load(track) {
     const version = ++ticket;
@@ -156,7 +182,13 @@ function initPlayer() {
       });
       const buffer = await decode(await blob.arrayBuffer());
       if (version !== ticket) return;
-      const nextScore = track ? detectAttacks(buffer) : release.score;
+      const key=track && [track.name,track.size,track.lastModified].join('/');
+      if (release.frontier && loadedTrackKey && key!==loadedTrackKey) {
+        importedCues=null;
+        world?.setCredits();
+      }
+      loadedTrackKey=key;
+      const nextScore = track ? (importedCues || detectAttacks(buffer)) : release.score;
       const nextBars = waveform(buffer);
       audio.pause();
       const oldURL = objectURL;
@@ -169,16 +201,17 @@ function initPlayer() {
       $('duration').textContent = clock(duration);
       $('hits').textContent = score.attacks.length + ' 次';
       $('cue-label').textContent = release.porcelain && !track ? '瓷音拍点' : '低音拍点';
-      $('restore').hidden = !track;
-      $('sample').hidden = Boolean(track);
+      $('restore').hidden = !track || release.frontier;
+      $('sample').hidden = Boolean(track) || !release.movie;
       const title = $('track-name');
       title.classList.toggle('custom',Boolean(track) || release.porcelain);
-      if (track) title.textContent = track.name.replace(/\.[^.]+$/,'') || track.name;
+      if (release.frontier && importedCues?.title) title.textContent=importedCues.title;
+      else if (track) title.textContent = track.name.replace(/\.[^.]+$/,'') || track.name;
       else if (release.porcelain) title.textContent = release.name;
       else title.replaceChildren('Day ',document.createElement('br'),'Press',Object.assign(document.createElement('span'),{textContent:'.'}));
       $('side').textContent = track ? 'LOCAL TRACK' : release.side;
       $('subtitle').textContent = track ? '本地音轨' : release.subtitle;
-      $('credit').textContent = track ? '本地文件' : release.credit;
+      $('credit').textContent = (release.frontier && importedCues?.artist) || (track ? '本地文件' : release.credit);
       message.textContent = track && !score.attacks.length ? '这段音频未检测到明显的低音起音。' : '';
       transport();
     } catch (error) {
@@ -190,6 +223,21 @@ function initPlayer() {
   $('sample').href = 'https://github.com/1535273240sch-droid/paper-vinyl/blob/main/docs/' + release.movie;
   $('action').textContent = release.action;
   document.title = 'Paper Vinyl · '+release.name;
+  if (release.frontier) {
+    stage.classList.add('frontier');
+    $('scene').setAttribute('aria-label','山岭、城墙与旗帜依次从唱片上展开，左侧两行歌词向下流动');
+    flow.hidden=false;
+    $('cue-import').hidden=false;
+    $('frontier-link').hidden=true;
+    $('sample').hidden=true;
+    $('track-name').classList.add('custom'); $('track-name').lang='zh-CN';
+    $('track-name').textContent=release.name;
+    $('side').textContent=release.side; $('subtitle').textContent=release.subtitle;
+    $('credit').textContent=release.credit; $('hits').textContent='—';
+    $('state').textContent='等待音频'; $('duration').textContent='0:00';
+    $('switch-release').href='?scene=porcelain'; $('switch-release').textContent='试听《瓷上潮生》';
+    return;
+  }
   if (release.porcelain) {
     stage.classList.add('porcelain');
     $('scene').setAttribute('aria-label','唱片上的青花瓷瓶、瓷杯和随乐敲击的木槌');

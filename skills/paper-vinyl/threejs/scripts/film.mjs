@@ -6,6 +6,7 @@ import { mkdtemp, readFile, rm, link, stat } from 'node:fs/promises';
 import { dirname, extname, resolve, join, basename, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
+import { validCueSheet } from '../src/flow-lyrics.js';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const {values} = parseArgs({options:{
@@ -16,19 +17,19 @@ const {values} = parseArgs({options:{
 const width = Number(values.width), height = Number(values.height), fps = Number(values.fps);
 if (![width,height].every(n => Number.isInteger(n) && n >= 16 && n <= 4096 && n%2 === 0) ||
     !Number.isInteger(fps) || fps < 1 || fps > 120) throw Error('Use even dimensions 16–4096 and fps 1–120.');
-if (!['day-press','porcelain'].includes(values.scene)) throw Error('Unknown scene.');
+if (!['day-press','porcelain','frontier'].includes(values.scene)) throw Error('Unknown scene.');
 if (values.cut && (values.scene !== 'porcelain' || !['40','60'].includes(values.cut) || values.audio))
   throw Error('--cut selects the built-in porcelain 40 or 60 second recording.');
+if (values.scene === 'frontier' && !values.audio) throw Error('--scene frontier requires --audio.');
 const cut = values.cut || '60';
-const base = values.scene === 'porcelain' ? 'porcelain-'+cut : 'day-press';
+const base = values.scene === 'porcelain' ? 'porcelain-'+cut : values.scene;
 const out = resolve(values.out || base+'.mp4');
 if (existsSync(out)) throw Error('Output already exists: ' + out);
 const dist = join(root,'dist'), audio = values.audio ? resolve(values.audio) : join(dist,base+(values.scene === 'porcelain' ? '.ogg' : '.flac'));
 await stat(audio);
 const cues = values.cues ? JSON.parse(await readFile(values.cues,'utf8')) : null;
-if (cues && (!Number.isFinite(cues.land) || cues.land < 0 ||
-    ![cues.attacks,cues.replies].every(a => Array.isArray(a) && a.every((v,i) => Number.isFinite(v) && v >= 0 && (!i || v >= a[i-1])))))
-  throw Error('Cue sheet requires nonnegative land and sorted attacks/replies in seconds.');
+if (values.cues && !validCueSheet(cues))
+  throw Error('Invalid cue sheet. Check land, ordered attack/reply times and optional timed lyric lines.');
 const executablePath = values.chromium || process.env.CHROMIUM_PATH ||
   [chromium.executablePath(),'/usr/bin/chromium','/usr/bin/google-chrome','/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].find(existsSync);
 if (!executablePath) throw Error('Install Chromium or pass --chromium PATH.');

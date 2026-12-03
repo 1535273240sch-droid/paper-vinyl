@@ -2,6 +2,10 @@ import { demo } from './score.js';
 import { porcelainEdit } from './porcelain.js';
 
 export function releaseFor(params) {
+  if (params.get('scene') === 'frontier') return {
+    frontier:true, score:{land:.6, attacks:[], replies:[], lines:[]}, audio:null,
+    name:'山河长卷', credit:'本地音轨', action:'鼓槌落面', subtitle:'山关微缩景观', side:'SIDE C'
+  };
   const porcelain = params.get('scene') === 'porcelain';
   const short = params.get('cut') === '40';
   const cut = short ? 40 : 60;

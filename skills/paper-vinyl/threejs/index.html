@@ -21,6 +21,7 @@
         <div class="views" role="group" aria-label="镜头">
           <button id="wide" aria-pressed="true">整机</button><button id="detail" aria-pressed="false">特写</button>
         </div>
+        <canvas id="flow" aria-label="两行滚动歌词" hidden></canvas>
         <div id="lyric" class="lyric" lang="zh-CN"></div>
         <span id="state" class="state">准备中</span>
         <div id="render-error" class="render-error" role="alert" hidden>当前设备无法绘制 3D 场景。请启用 WebGL 2 或打开成片。</div>
@@ -34,8 +35,10 @@
           <div><dt id="cue-label">低音拍点</dt><dd id="hits">7 次</dd></div></dl>
         <div class="note-actions"><a id="sample" href="https://github.com/1535273240sch-droid/paper-vinyl/blob/main/docs/day-press-three.mp4">查看样片 <span aria-hidden="true">↗</span></a>
         <a id="other-cut" hidden>切换片长</a>
+        <label id="cue-import" hidden>导入歌词时间轴<input id="cues-file" type="file" accept=".json,application/json"></label>
         <button id="restore" hidden>换回示例</button></div>
         <a id="switch-release" href="?scene=porcelain">试听《瓷上潮生》</a>
+        <a id="frontier-link" href="?scene=frontier">制作山河长卷</a>
       </section>
     </div>
     <section class="transport" aria-label="播放控制">
